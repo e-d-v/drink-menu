@@ -299,12 +299,35 @@ def get_drink(drink_id: int):
 
 @app.get("/admin/ingredients")
 async def admin_list_ingredients(request: Request):
-    """List all ingredients with cabinet status. Requirements: 5.1"""
+    """List all ingredients with cabinet status.
+
+    Returns ALL ingredients (regardless of cabinet state) so the admin page
+    can display and manage every ingredient in the system.
+
+    Requirements: 5.1
+    """
     err = _require_auth(request)
     if err:
         return err
-    # TODO: implement in task 4.1
-    return []
+
+    query = """
+        SELECT id, name, in_cabinet
+        FROM ingredients
+        ORDER BY name
+    """
+    conn = get_connection()
+    try:
+        cursor = conn.cursor(dictionary=True)
+        cursor.execute(query)
+        rows = cursor.fetchall()
+        cursor.close()
+    finally:
+        conn.close()
+
+    for row in rows:
+        row["in_cabinet"] = bool(row["in_cabinet"])
+
+    return rows
 
 @app.post("/admin/ingredients")
 async def admin_add_ingredient(request: Request):

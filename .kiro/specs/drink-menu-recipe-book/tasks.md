@@ -63,7 +63,7 @@ Implement the drink menu and recipe book web application incrementally: database
     - **Validates: Requirements 4.6**
 
 - [ ] 4. Implement admin ingredient endpoints
-  - [ ] 4.1 Implement `GET /admin/ingredients` — return all ingredients with cabinet status
+  - [x] 4.1 Implement `GET /admin/ingredients` — return all ingredients with cabinet status
     - _Requirements: 5.1_
 
   - [ ] 4.2 Implement `POST /admin/ingredients` — add new ingredient

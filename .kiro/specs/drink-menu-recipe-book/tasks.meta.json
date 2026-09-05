@@ -1,0 +1,17 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "4.1 Implement `GET /admin/ingredients` — return all ingredients with cabinet status": [
+      {
+        "executionId": "38dd1e02-d188-4e1d-b0d3-2e12ac46c013",
+        "chatSessionId": "sess_c5fa6dcd-4f65-4cd0-b191-0c8a71d95297",
+        "timestamp": 1788573261906
+      },
+      {
+        "executionId": "38dd1e02-d188-4e1d-b0d3-2e12ac46c013",
+        "chatSessionId": "sess_c5fa6dcd-4f65-4cd0-b191-0c8a71d95297",
+        "timestamp": 1788573534765
+      }
+    ]
+  }
+}

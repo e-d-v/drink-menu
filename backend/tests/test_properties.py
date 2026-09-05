@@ -716,3 +716,58 @@ def test_property_8_api_rejects_unauthenticated_admin_requests(endpoint, headers
     )
 
     conn.close()
+
+
+# ===========================================================================
+# Unit tests: GET /admin/ingredients  (Requirements 5.1)
+# ===========================================================================
+
+class TestAdminListIngredients:
+    """Unit tests for GET /admin/ingredients. Requirements 5.1"""
+
+    def _auth_headers(self, client, db) -> dict:
+        """Seed an admin, log in, and return auth headers."""
+        seed_admin(db, username="admin", password="secret")
+        token = client.post(
+            "/auth/login", json={"username": "admin", "password": "secret"}
+        ).json()["token"]
+        return {"Authorization": f"Bearer {token}"}
+
+    def test_returns_all_ingredients_including_not_in_cabinet(self, db, client):
+        """All ingredients are returned regardless of cabinet status. Requirements 5.1"""
+        seed_ingredients(db, ("Tequila", True), ("Vodka", False), ("Rum", True))
+        headers = self._auth_headers(client, db)
+        data = client.get("/admin/ingredients", headers=headers).json()
+        names = {item["name"] for item in data}
+        assert names == {"Tequila", "Vodka", "Rum"}
+
+    def test_returns_correct_json_shape(self, db, client):
+        """Each ingredient has id, name, and in_cabinet fields. Requirements 5.1"""
+        seed_ingredients(db, ("Gin", True))
+        headers = self._auth_headers(client, db)
+        data = client.get("/admin/ingredients", headers=headers).json()
+        assert len(data) == 1
+        assert {"id", "name", "in_cabinet"} <= data[0].keys()
+        assert data[0]["name"] == "Gin"
+        assert data[0]["in_cabinet"] is True
+
+    def test_in_cabinet_false_is_boolean(self, db, client):
+        """in_cabinet is a proper Python bool (False), not an integer 0. Requirements 5.1"""
+        seed_ingredients(db, ("Whiskey", False))
+        headers = self._auth_headers(client, db)
+        data = client.get("/admin/ingredients", headers=headers).json()
+        assert len(data) == 1
+        assert data[0]["in_cabinet"] is False
+
+    def test_returns_empty_list_when_no_ingredients(self, db, client):
+        """Returns empty list when there are no ingredients. Requirements 5.1"""
+        headers = self._auth_headers(client, db)
+        assert client.get("/admin/ingredients", headers=headers).json() == []
+
+    def test_returns_ingredients_ordered_by_name(self, db, client):
+        """Results are ordered alphabetically by name. Requirements 5.1"""
+        seed_ingredients(db, ("Rum", True), ("Gin", False), ("Absinthe", True))
+        headers = self._auth_headers(client, db)
+        data = client.get("/admin/ingredients", headers=headers).json()
+        names = [item["name"] for item in data]
+        assert names == sorted(names)
