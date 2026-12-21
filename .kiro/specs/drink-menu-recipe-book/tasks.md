@@ -66,7 +66,7 @@ Implement the drink menu and recipe book web application incrementally: database
   - [x] 4.1 Implement `GET /admin/ingredients` — return all ingredients with cabinet status
     - _Requirements: 5.1_
 
-  - [ ] 4.2 Implement `POST /admin/ingredients` — add new ingredient
+  - [x] 4.2 Implement `POST /admin/ingredients` — add new ingredient
     - Validate unique name; return 409 on duplicate
     - _Requirements: 5.3, 5.4_
 

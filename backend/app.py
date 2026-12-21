@@ -331,12 +331,66 @@ async def admin_list_ingredients(request: Request):
 
 @app.post("/admin/ingredients")
 async def admin_add_ingredient(request: Request):
-    """Add a new ingredient. Requirements: 5.3, 5.4"""
+    """Add a new ingredient.
+
+    Accepts JSON body: {"name": "...", "in_cabinet": <optional bool>}
+    Returns 201 with the created ingredient object on success.
+    Returns 400 if the body is malformed or the name is missing/invalid.
+    Returns 409 if an ingredient with the same name already exists.
+
+    Requirements: 5.3, 5.4
+    """
     err = _require_auth(request)
     if err:
         return err
-    # TODO: implement in task 4.2
-    return JSONResponse(status_code=501, content={"error": "Not implemented"})
+
+    try:
+        body = await request.json()
+        if not isinstance(body, dict):
+            return JSONResponse(status_code=400, content={"error": "Invalid request"})
+    except Exception:
+        return JSONResponse(status_code=400, content={"error": "Invalid request"})
+
+    name = body.get("name")
+    if not isinstance(name, str) or not name.strip():
+        return JSONResponse(status_code=400, content={"error": "name is required"})
+    name = name.strip()
+    if len(name) > 255:
+        return JSONResponse(
+            status_code=400,
+            content={"error": "name must be at most 255 characters"},
+        )
+
+    in_cabinet = body.get("in_cabinet", False)
+    if not isinstance(in_cabinet, bool):
+        return JSONResponse(status_code=400, content={"error": "in_cabinet must be a boolean"})
+
+    conn = get_connection()
+    try:
+        cursor = conn.cursor(dictionary=True)
+
+        cursor.execute("SELECT id FROM ingredients WHERE name = %s", (name,))
+        if cursor.fetchone() is not None:
+            cursor.close()
+            return JSONResponse(
+                status_code=409,
+                content={"error": "Ingredient already exists"},
+            )
+
+        cursor.execute(
+            "INSERT INTO ingredients (name, in_cabinet) VALUES (%s, %s)",
+            (name, in_cabinet),
+        )
+        ingredient_id = cursor.lastrowid
+        conn.commit()
+        cursor.close()
+    finally:
+        conn.close()
+
+    return JSONResponse(
+        status_code=201,
+        content={"id": ingredient_id, "name": name, "in_cabinet": in_cabinet},
+    )
 
 @app.patch("/admin/ingredients/{ingredient_id}")
 async def admin_toggle_ingredient(ingredient_id: int, request: Request):

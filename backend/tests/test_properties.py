@@ -771,3 +771,149 @@ class TestAdminListIngredients:
         data = client.get("/admin/ingredients", headers=headers).json()
         names = [item["name"] for item in data]
         assert names == sorted(names)
+
+
+# ===========================================================================
+# Unit tests: POST /admin/ingredients  (Requirements 5.3, 5.4)
+# ===========================================================================
+
+class TestAdminAddIngredient:
+    """Unit tests for POST /admin/ingredients. Requirements 5.3, 5.4"""
+
+    def _auth_headers(self, client, db) -> dict:
+        """Seed an admin, log in, and return auth headers."""
+        seed_admin(db, username="admin", password="secret")
+        token = client.post(
+            "/auth/login", json={"username": "admin", "password": "secret"}
+        ).json()["token"]
+        return {"Authorization": f"Bearer {token}"}
+
+    def test_creates_ingredient_and_returns_201_with_object(self, db, client):
+        """Successful creation returns 201 with the new ingredient object. Requirements 5.3"""
+        headers = self._auth_headers(client, db)
+        response = client.post(
+            "/admin/ingredients", json={"name": "Cointreau"}, headers=headers
+        )
+        assert response.status_code == 201
+        data = response.json()
+        assert data["name"] == "Cointreau"
+        assert data["in_cabinet"] is False
+        assert isinstance(data["id"], int)
+
+    def test_created_ingredient_is_persisted(self, db, client):
+        """The new ingredient row exists in the database after creation. Requirements 5.3"""
+        headers = self._auth_headers(client, db)
+        client.post("/admin/ingredients", json={"name": "Cointreau"}, headers=headers)
+        row = db.execute(
+            "SELECT name, in_cabinet FROM ingredients WHERE name = ?", ("Cointreau",)
+        ).fetchone()
+        assert row is not None, "Ingredient was not persisted in the ingredients table"
+        assert row[1] == 0  # in_cabinet defaults to false
+
+    def test_created_ingredient_appears_in_admin_list(self, db, client):
+        """After a successful POST, GET /admin/ingredients includes the new name. Requirements 5.3"""
+        headers = self._auth_headers(client, db)
+        client.post("/admin/ingredients", json={"name": "Cointreau"}, headers=headers)
+        names = {item["name"] for item in client.get("/admin/ingredients", headers=headers).json()}
+        assert "Cointreau" in names
+
+    def test_created_ingredient_with_in_cabinet_true(self, db, client):
+        """Passing in_cabinet: true stores and returns true. Requirements 5.3"""
+        headers = self._auth_headers(client, db)
+        response = client.post(
+            "/admin/ingredients",
+            json={"name": "Grenadine", "in_cabinet": True},
+            headers=headers,
+        )
+        assert response.status_code == 201
+        assert response.json()["in_cabinet"] is True
+
+    def test_duplicate_name_returns_409_with_error_body(self, db, client):
+        """Submitting an existing name returns 409 with the duplicate error. Requirements 5.4"""
+        seed_ingredients(db, ("Tequila", True))
+        headers = self._auth_headers(client, db)
+        response = client.post(
+            "/admin/ingredients", json={"name": "Tequila"}, headers=headers
+        )
+        assert response.status_code == 409
+        assert response.json() == {"error": "Ingredient already exists"}
+
+    def test_duplicate_name_is_case_and_space_sensitive(self, db, client):
+        """A name differing only by case/whitespace is a distinct name (not a 409)."""
+        seed_ingredients(db, ("Tequila", True))
+        headers = self._auth_headers(client, db)
+        response = client.post(
+            "/admin/ingredients", json={"name": "tequila"}, headers=headers
+        )
+        assert response.status_code == 201
+
+    def test_surrounding_whitespace_is_trimmed_from_name(self, db, client):
+        """A name with surrounding whitespace is stored trimmed. Requirements 5.3"""
+        headers = self._auth_headers(client, db)
+        response = client.post(
+            "/admin/ingredients", json={"name": "  Triple Sec  "}, headers=headers
+        )
+        assert response.status_code == 201
+        assert response.json()["name"] == "Triple Sec"
+
+    def test_missing_name_returns_400(self, db, client):
+        """Omitting the name field returns 400 with a descriptive error. Requirements 5.3"""
+        headers = self._auth_headers(client, db)
+        response = client.post("/admin/ingredients", json={}, headers=headers)
+        assert response.status_code == 400
+        assert response.json() == {"error": "name is required"}
+
+    def test_empty_name_returns_400(self, db, client):
+        """An empty or whitespace-only name returns 400. Requirements 5.3"""
+        headers = self._auth_headers(client, db)
+        response = client.post("/admin/ingredients", json={"name": "   "}, headers=headers)
+        assert response.status_code == 400
+        assert response.json() == {"error": "name is required"}
+
+    def test_non_string_name_returns_400(self, db, client):
+        """A non-string name value returns 400. Requirements 5.3"""
+        headers = self._auth_headers(client, db)
+        response = client.post("/admin/ingredients", json={"name": 42}, headers=headers)
+        assert response.status_code == 400
+        assert response.json() == {"error": "name is required"}
+
+    def test_non_boolean_in_cabinet_returns_400(self, db, client):
+        """A non-boolean in_cabinet value returns 400. Requirements 5.3"""
+        headers = self._auth_headers(client, db)
+        response = client.post(
+            "/admin/ingredients",
+            json={"name": "Cointreau", "in_cabinet": "yes"},
+            headers=headers,
+        )
+        assert response.status_code == 400
+        assert response.json() == {"error": "in_cabinet must be a boolean"}
+
+    def test_malformed_json_body_returns_400(self, db, client):
+        """A non-JSON body returns 400 Invalid request. Requirements 5.3"""
+        headers = self._auth_headers(client, db)
+        response = client.post(
+            "/admin/ingredients",
+            content="not-json",
+            headers={**headers, "Content-Type": "application/json"},
+        )
+        assert response.status_code == 400
+        assert response.json() == {"error": "Invalid request"}
+
+    def test_non_object_json_body_returns_400(self, db, client):
+        """A JSON body that is not an object returns 400. Requirements 5.3"""
+        headers = self._auth_headers(client, db)
+        response = client.post(
+            "/admin/ingredients", json=["Cointreau"], headers=headers
+        )
+        assert response.status_code == 400
+        assert response.json() == {"error": "Invalid request"}
+
+    def test_duplicate_submission_does_not_add_second_row(self, db, client):
+        """A rejected duplicate POST leaves exactly one row for that name. Requirements 5.4"""
+        headers = self._auth_headers(client, db)
+        client.post("/admin/ingredients", json={"name": "Cointreau"}, headers=headers)
+        client.post("/admin/ingredients", json={"name": "Cointreau"}, headers=headers)
+        count = db.execute(
+            "SELECT COUNT(*) FROM ingredients WHERE name = ?", ("Cointreau",)
+        ).fetchone()[0]
+        assert count == 1

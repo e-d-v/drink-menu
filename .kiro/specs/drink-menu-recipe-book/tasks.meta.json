@@ -12,6 +12,18 @@
         "chatSessionId": "sess_c5fa6dcd-4f65-4cd0-b191-0c8a71d95297",
         "timestamp": 1788573534765
       }
+    ],
+    "4.2 Implement `POST /admin/ingredients` — add new ingredient": [
+      {
+        "executionId": "4fb7200c-3346-4033-aa98-0793c9aef06e",
+        "chatSessionId": "sess_4038ac6f-8e23-4b96-91af-e5cb60a85071",
+        "timestamp": 1797817401165
+      },
+      {
+        "executionId": "4fb7200c-3346-4033-aa98-0793c9aef06e",
+        "chatSessionId": "sess_4038ac6f-8e23-4b96-91af-e5cb60a85071",
+        "timestamp": 1797817482356
+      }
     ]
   }
 }
