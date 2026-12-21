@@ -2,6 +2,7 @@
 
 # Feature: drink-menu-recipe-book, Property 1: Cabinet filtering correctness
 # Feature: drink-menu-recipe-book, Property 6: Recipe type round-trip
+# Feature: drink-menu-recipe-book, Property 15: Admin recipe list shows all drinks
 """
 
 import sqlite3
@@ -1291,5 +1292,95 @@ def test_property_11_add_ingredient_round_trip(
             f"GET /admin/ingredients returned names {listed_names!r}, expected "
             f"{expected_names!r}"
         )
+
+    conn.close()
+
+
+# ===========================================================================
+# Property 15: Admin recipe list shows all drinks
+# ===========================================================================
+
+@settings(max_examples=100, deadline=None)
+@given(
+    ingredients=st.lists(_ingredient_st, min_size=1, max_size=8).filter(
+        lambda lst: len({i["name"] for i in lst}) == len(lst)
+    ),
+    drinks_seed=st.data(),
+)
+def test_property_15_admin_recipe_list_shows_all_drinks(ingredients, drinks_seed):
+    """Property 15: Admin recipe list shows all drinks.
+
+    For any set of drinks in the database regardless of cabinet ingredient
+    availability, an authenticated GET /admin/drinks returns every drink —
+    no more, no less — with each drink's list-item fields intact.
+
+    # Feature: drink-menu-recipe-book, Property 15: Admin recipe list shows all drinks
+    Validates: Requirements 8.1
+    """
+    num_ingredients = len(ingredients)
+    drinks = drinks_seed.draw(st.lists(_drink_st(num_ingredients), min_size=0, max_size=6))
+
+    conn = _make_db()
+    # Seed an admin plus a pre-issued session token (bcrypt login per example
+    # is too slow for Hypothesis's per-example deadline; the real session
+    # validation in _require_auth still runs against this row).
+    admin_id = conn.execute(
+        "INSERT INTO admins (username, password_hash) VALUES (?, ?)",
+        ("admin", "unused-hash"),
+    ).lastrowid
+    expires = (datetime.utcnow() + timedelta(hours=1)).isoformat()
+    conn.execute(
+        "INSERT INTO sessions (token, admin_id, created_at, expires_at) VALUES (?, ?, ?, ?)",
+        ("prop15-session-token", admin_id, datetime.utcnow().isoformat(), expires),
+    )
+    conn.commit()
+
+    ingredient_ids = []
+    for ing in ingredients:
+        cur = conn.execute(
+            "INSERT INTO ingredients (name, in_cabinet) VALUES (?, ?)",
+            (ing["name"], 1 if ing["in_cabinet"] else 0),
+        )
+        ingredient_ids.append(cur.lastrowid)
+    conn.commit()
+
+    drink_ids = []
+    for drink in drinks:
+        cur = conn.execute(
+            "INSERT INTO drinks (name, image_url, abv, recipe_type) VALUES (?, ?, ?, ?)",
+            (drink["name"], None, drink["abv"], drink["recipe_type"]),
+        )
+        drink_id = cur.lastrowid
+        drink_ids.append(drink_id)
+        for idx in drink["ingredient_indices"]:
+            conn.execute(
+                "INSERT INTO drink_ingredients (drink_id, ingredient_id) VALUES (?, ?)",
+                (drink_id, ingredient_ids[idx]),
+            )
+    conn.commit()
+
+    with patch.object(app_module, "get_connection", return_value=_FakeConnection(conn)):
+        client = TestClient(app)
+        headers = {"Authorization": "Bearer prop15-session-token"}
+
+        response = client.get("/admin/drinks", headers=headers)
+        assert response.status_code == 200, (
+            f"GET /admin/drinks returned {response.status_code}: {response.json()!r}"
+        )
+        items = response.json()
+
+        returned_ids = [item["id"] for item in items]
+        assert sorted(returned_ids) == sorted(drink_ids), (
+            f"GET /admin/drinks returned ids {sorted(returned_ids)!r}, expected every "
+            f"drink id in the system {sorted(drink_ids)!r} regardless of cabinet state"
+        )
+
+        # Each returned drink must carry its stored list-item fields intact.
+        by_id = {drink_id: drink for drink, drink_id in zip(drinks, drink_ids)}
+        for item in items:
+            drink = by_id[item["id"]]
+            assert item["name"] == drink["name"]
+            assert item["abv"] == drink["abv"]
+            assert item["recipe_type"] == drink["recipe_type"]
 
     conn.close()

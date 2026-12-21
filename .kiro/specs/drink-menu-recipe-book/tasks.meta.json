@@ -7,6 +7,10 @@
     "4.6 Write property test for add ingredient round-trip": {
       "status": "passed",
       "lastRunTimestamp": 1797885243841
+    },
+    "5.2 Write property test for admin recipe list completeness": {
+      "status": "passed",
+      "lastRunTimestamp": 1797892627149
     }
   },
   "executionHistory": {
@@ -99,6 +103,18 @@
         "executionId": "0ad872d1-8aae-4a64-80e3-6ec5e6c1b527",
         "chatSessionId": "sess_420f976f-e345-4e27-8273-057e2e0a725b",
         "timestamp": 1797891781023
+      }
+    ],
+    "5.2 Write property test for admin recipe list completeness": [
+      {
+        "executionId": "b2c999f2-fafc-4dc6-81e4-a62396957531",
+        "chatSessionId": "sess_3cffc733-46c9-4856-b2bc-9fe17e8f63cb",
+        "timestamp": 1797892584618
+      },
+      {
+        "executionId": "b2c999f2-fafc-4dc6-81e4-a62396957531",
+        "chatSessionId": "sess_3cffc733-46c9-4856-b2bc-9fe17e8f63cb",
+        "timestamp": 1797892634169
       }
     ]
   }

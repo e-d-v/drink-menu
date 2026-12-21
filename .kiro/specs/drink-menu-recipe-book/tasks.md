@@ -90,7 +90,7 @@ Implement the drink menu and recipe book web application incrementally: database
   - [x] 5.1 Implement `GET /admin/drinks` — return all drinks regardless of cabinet state
     - _Requirements: 8.1_
 
-  - [ ]* 5.2 Write property test for admin recipe list completeness
+  - [x] 5.2 Write property test for admin recipe list completeness
     - **Property 15: Admin recipe list shows all drinks**
     - **Validates: Requirements 8.1**
 
