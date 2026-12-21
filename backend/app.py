@@ -394,12 +394,49 @@ async def admin_add_ingredient(request: Request):
 
 @app.patch("/admin/ingredients/{ingredient_id}")
 async def admin_toggle_ingredient(ingredient_id: int, request: Request):
-    """Toggle cabinet status. Requirements: 5.2"""
+    """Toggle an ingredient's cabinet status.
+
+    Flips ``in_cabinet`` to its logical opposite and returns the updated
+    ingredient object: {"id": ..., "name": ..., "in_cabinet": ...}.
+    Returns 404 if the ingredient id does not exist.
+
+    Requirements: 5.2
+    """
     err = _require_auth(request)
     if err:
         return err
-    # TODO: implement in task 4.3
-    return JSONResponse(status_code=501, content={"error": "Not implemented"})
+
+    conn = get_connection()
+    try:
+        cursor = conn.cursor(dictionary=True)
+
+        cursor.execute(
+            "SELECT id, name, in_cabinet FROM ingredients WHERE id = %s",
+            (ingredient_id,),
+        )
+        ingredient = cursor.fetchone()
+
+        if ingredient is None:
+            cursor.close()
+            return JSONResponse(status_code=404, content={"error": "Not found"})
+
+        cursor.execute(
+            "UPDATE ingredients SET in_cabinet = NOT in_cabinet WHERE id = %s",
+            (ingredient_id,),
+        )
+        conn.commit()
+        cursor.close()
+    finally:
+        conn.close()
+
+    return JSONResponse(
+        status_code=200,
+        content={
+            "id": ingredient["id"],
+            "name": ingredient["name"],
+            "in_cabinet": not bool(ingredient["in_cabinet"]),
+        },
+    )
 
 # ---------------------------------------------------------------------------
 # Admin — drinks

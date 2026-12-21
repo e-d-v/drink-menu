@@ -1,5 +1,14 @@
 {
-  "pbtResults": {},
+  "pbtResults": {
+    "4.5 Write property test for cabinet toggle round-trip": {
+      "status": "passed",
+      "lastRunTimestamp": 1797883998944
+    },
+    "4.6 Write property test for add ingredient round-trip": {
+      "status": "passed",
+      "lastRunTimestamp": 1797885243841
+    }
+  },
   "executionHistory": {
     "4.1 Implement `GET /admin/ingredients` — return all ingredients with cabinet status": [
       {
@@ -23,6 +32,61 @@
         "executionId": "4fb7200c-3346-4033-aa98-0793c9aef06e",
         "chatSessionId": "sess_4038ac6f-8e23-4b96-91af-e5cb60a85071",
         "timestamp": 1797817482356
+      }
+    ],
+    "4.3 Implement `PATCH /admin/ingredients/:id` — toggle `in_cabinet` status": [
+      {
+        "executionId": "43074f14-7d88-4208-a319-729c8e9ef52b",
+        "chatSessionId": "sess_e48adbd3-1ba7-4795-abd2-b662be58cc5c",
+        "timestamp": 1797882751187
+      },
+      {
+        "executionId": "43074f14-7d88-4208-a319-729c8e9ef52b",
+        "chatSessionId": "sess_e48adbd3-1ba7-4795-abd2-b662be58cc5c",
+        "timestamp": 1797882808087
+      }
+    ],
+    "4.4 Write unit tests for admin ingredient endpoints": [
+      {
+        "executionId": "0a5f96cb-d239-43f6-9d7b-38b0b4f6c40a",
+        "chatSessionId": "sess_3ef94769-f130-48eb-95fd-59b3c809a4d3",
+        "timestamp": 1797882936300
+      },
+      {
+        "executionId": "0a5f96cb-d239-43f6-9d7b-38b0b4f6c40a",
+        "chatSessionId": "sess_3ef94769-f130-48eb-95fd-59b3c809a4d3",
+        "timestamp": 1797882993563
+      }
+    ],
+    "4. Implement admin ingredient endpoints": [
+      {
+        "executionId": "0a5f96cb-d239-43f6-9d7b-38b0b4f6c40a",
+        "chatSessionId": "sess_3ef94769-f130-48eb-95fd-59b3c809a4d3",
+        "timestamp": 1797882993603
+      }
+    ],
+    "4.5 Write property test for cabinet toggle round-trip": [
+      {
+        "executionId": "bcb267d1-7f31-4de3-ba1d-7c1a6bb4c9ce",
+        "chatSessionId": "sess_ce87c4a7-22a2-4df6-bbf7-294eefd48904",
+        "timestamp": 1797883556323
+      },
+      {
+        "executionId": "bcb267d1-7f31-4de3-ba1d-7c1a6bb4c9ce",
+        "chatSessionId": "sess_ce87c4a7-22a2-4df6-bbf7-294eefd48904",
+        "timestamp": 1797884004905
+      }
+    ],
+    "4.6 Write property test for add ingredient round-trip": [
+      {
+        "executionId": "d7475faf-3e08-4358-92bf-dc55e34350c5",
+        "chatSessionId": "sess_220cbf9f-2f06-4c28-86a5-3e54b803bbe7",
+        "timestamp": 1797885196926
+      },
+      {
+        "executionId": "d7475faf-3e08-4358-92bf-dc55e34350c5",
+        "chatSessionId": "sess_220cbf9f-2f06-4c28-86a5-3e54b803bbe7",
+        "timestamp": 1797885250728
       }
     ]
   }

@@ -62,7 +62,7 @@ Implement the drink menu and recipe book web application incrementally: database
     - **Property 8: API rejects unauthenticated admin requests**
     - **Validates: Requirements 4.6**
 
-- [ ] 4. Implement admin ingredient endpoints
+- [x] 4. Implement admin ingredient endpoints
   - [x] 4.1 Implement `GET /admin/ingredients` — return all ingredients with cabinet status
     - _Requirements: 5.1_
 
@@ -70,19 +70,19 @@ Implement the drink menu and recipe book web application incrementally: database
     - Validate unique name; return 409 on duplicate
     - _Requirements: 5.3, 5.4_
 
-  - [ ] 4.3 Implement `PATCH /admin/ingredients/:id` — toggle `in_cabinet` status
+  - [x] 4.3 Implement `PATCH /admin/ingredients/:id` — toggle `in_cabinet` status
     - _Requirements: 5.2_
 
-  - [ ] 4.4 Write unit tests for admin ingredient endpoints
+  - [x] 4.4 Write unit tests for admin ingredient endpoints
     - Duplicate ingredient name returns 409
     - Edit/delete non-existent ingredient returns 404
     - _Requirements: 5.3, 5.4_
 
-  - [ ]* 4.5 Write property test for cabinet toggle round-trip
+  - [x] 4.5 Write property test for cabinet toggle round-trip
     - **Property 10: Cabinet toggle round-trip**
     - **Validates: Requirements 5.2**
 
-  - [ ]* 4.6 Write property test for add ingredient round-trip
+  - [x] 4.6 Write property test for add ingredient round-trip
     - **Property 11: Add ingredient round-trip**
     - **Validates: Requirements 5.3**
 

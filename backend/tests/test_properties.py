@@ -7,13 +7,13 @@
 import sqlite3
 import sys
 import os
-from datetime import datetime
+from datetime import datetime, timedelta
 from unittest.mock import patch
 
 import bcrypt
 import pytest
 from fastapi.testclient import TestClient
-from hypothesis import given, settings
+from hypothesis import assume, given, settings
 from hypothesis import strategies as st
 
 # ---------------------------------------------------------------------------
@@ -917,3 +917,288 @@ class TestAdminAddIngredient:
             "SELECT COUNT(*) FROM ingredients WHERE name = ?", ("Cointreau",)
         ).fetchone()[0]
         assert count == 1
+
+    def test_whitespace_padded_duplicate_name_returns_409(self, db, client):
+        """A name equal to an existing name after trimming is still a duplicate. Requirements 5.4"""
+        seed_ingredients(db, ("Tequila", True))
+        headers = self._auth_headers(client, db)
+        response = client.post(
+            "/admin/ingredients", json={"name": "  Tequila  "}, headers=headers
+        )
+        assert response.status_code == 409
+        assert response.json() == {"error": "Ingredient already exists"}
+
+    def test_duplicate_name_returns_non_empty_error_message(self, db, client):
+        """The 409 body carries a non-empty error message the frontend can surface. Requirements 5.4"""
+        seed_ingredients(db, ("Tequila", True))
+        headers = self._auth_headers(client, db)
+        response = client.post(
+            "/admin/ingredients", json={"name": "Tequila"}, headers=headers
+        )
+        assert response.status_code == 409
+        assert response.json().get("error", "")
+
+
+# ===========================================================================
+# Unit tests: PATCH /admin/ingredients/:id  (Requirements 5.2)
+# ===========================================================================
+
+class TestAdminToggleIngredient:
+    """Unit tests for PATCH /admin/ingredients/{ingredient_id}. Requirements 5.2"""
+
+    def _auth_headers(self, client, db) -> dict:
+        """Seed an admin, log in, and return auth headers."""
+        seed_admin(db, username="admin", password="secret")
+        token = client.post(
+            "/auth/login", json={"username": "admin", "password": "secret"}
+        ).json()["token"]
+        return {"Authorization": f"Bearer {token}"}
+
+    def test_toggle_flips_in_cabinet_false_to_true(self, db, client):
+        """Toggling an out-of-cabinet ingredient puts it in the cabinet. Requirements 5.2"""
+        (ingredient_id,) = seed_ingredients(db, ("Vodka", False))
+        headers = self._auth_headers(client, db)
+        response = client.patch(f"/admin/ingredients/{ingredient_id}", headers=headers)
+        assert response.status_code == 200
+        assert response.json() == {"id": ingredient_id, "name": "Vodka", "in_cabinet": True}
+
+    def test_toggle_flips_in_cabinet_true_to_false(self, db, client):
+        """Toggling an in-cabinet ingredient removes it from the cabinet. Requirements 5.2"""
+        (ingredient_id,) = seed_ingredients(db, ("Tequila", True))
+        headers = self._auth_headers(client, db)
+        response = client.patch(f"/admin/ingredients/{ingredient_id}", headers=headers)
+        assert response.status_code == 200
+        assert response.json() == {"id": ingredient_id, "name": "Tequila", "in_cabinet": False}
+
+    def test_toggled_value_is_persisted(self, db, client):
+        """The flipped cabinet status is stored in the database. Requirements 5.2"""
+        (ingredient_id,) = seed_ingredients(db, ("Rum", True))
+        headers = self._auth_headers(client, db)
+        client.patch(f"/admin/ingredients/{ingredient_id}", headers=headers)
+        row = db.execute(
+            "SELECT in_cabinet FROM ingredients WHERE id = ?", (ingredient_id,)
+        ).fetchone()
+        assert row[0] == 0
+
+    def test_toggle_twice_restores_original_status(self, db, client):
+        """Two toggles return the ingredient to its original cabinet status. Requirements 5.2"""
+        (ingredient_id,) = seed_ingredients(db, ("Gin", False))
+        headers = self._auth_headers(client, db)
+        client.patch(f"/admin/ingredients/{ingredient_id}", headers=headers)
+        second = client.patch(f"/admin/ingredients/{ingredient_id}", headers=headers)
+        assert second.status_code == 200
+        assert second.json()["in_cabinet"] is False
+
+    def test_toggle_nonexistent_ingredient_returns_404(self, db, client):
+        """Patching an unknown ingredient id returns 404 Not found."""
+        headers = self._auth_headers(client, db)
+        response = client.patch("/admin/ingredients/9999", headers=headers)
+        assert response.status_code == 404
+        assert response.json() == {"error": "Not found"}
+
+    def test_toggle_404_does_not_create_or_modify_rows(self, db, client):
+        """A 404 PATCH leaves the ingredients table untouched."""
+        headers = self._auth_headers(client, db)
+        client.patch("/admin/ingredients/9999", headers=headers)
+        count = db.execute("SELECT COUNT(*) FROM ingredients").fetchone()[0]
+        assert count == 0
+
+    def test_toggle_only_changes_target_ingredient(self, db, client):
+        """Toggling one ingredient leaves other ingredients' cabinet status intact."""
+        vodka_id, tequila_id = seed_ingredients(db, ("Vodka", False), ("Tequila", True))
+        headers = self._auth_headers(client, db)
+        client.patch(f"/admin/ingredients/{vodka_id}", headers=headers)
+        row = db.execute(
+            "SELECT in_cabinet FROM ingredients WHERE id = ?", (tequila_id,)
+        ).fetchone()
+        assert row[0] == 1
+
+
+# ===========================================================================
+# Property 10: Cabinet toggle round-trip
+# ===========================================================================
+
+@settings(max_examples=100, deadline=None)
+@given(
+    name=_name_st,
+    in_cabinet=st.booleans(),
+)
+def test_property_10_cabinet_toggle_round_trip(name, in_cabinet):
+    """Property 10: Cabinet toggle round-trip.
+
+    For any ingredient, calling PATCH /admin/ingredients/:id to toggle its
+    in_cabinet status results in the stored value being the logical opposite
+    of its previous value — in the PATCH response, in the admin ingredient
+    listing, and in the underlying database row.
+
+    # Feature: drink-menu-recipe-book, Property 10: Cabinet toggle round-trip
+    Validates: Requirements 5.2
+    """
+    conn = _make_db()
+    # Seed an admin plus a pre-issued session token (bcrypt login per example
+    # is too slow for Hypothesis's per-example deadline; the real session
+    # validation in _require_auth still runs against this row).
+    admin_id = conn.execute(
+        "INSERT INTO admins (username, password_hash) VALUES (?, ?)",
+        ("admin", "unused-hash"),
+    ).lastrowid
+    expires = (datetime.utcnow() + timedelta(hours=1)).isoformat()
+    conn.execute(
+        "INSERT INTO sessions (token, admin_id, created_at, expires_at) VALUES (?, ?, ?, ?)",
+        ("prop10-session-token", admin_id, datetime.utcnow().isoformat(), expires),
+    )
+    conn.commit()
+
+    # Seed the ingredient under test with the generated cabinet status
+    cur = conn.execute(
+        "INSERT INTO ingredients (name, in_cabinet) VALUES (?, ?)",
+        (name, 1 if in_cabinet else 0),
+    )
+    ingredient_id = cur.lastrowid
+    conn.commit()
+
+    with patch.object(app_module, "get_connection", return_value=_FakeConnection(conn)):
+        client = TestClient(app)
+        headers = {"Authorization": "Bearer prop10-session-token"}
+
+
+        # Toggle the ingredient's cabinet status
+        response = client.patch(f"/admin/ingredients/{ingredient_id}", headers=headers)
+        assert response.status_code == 200, (
+            f"PATCH /admin/ingredients/{ingredient_id} returned {response.status_code}"
+        )
+        expected = not in_cabinet
+        assert response.json()["in_cabinet"] is expected, (
+            f"PATCH response in_cabinet={response.json()['in_cabinet']!r}, "
+            f"expected {expected}"
+        )
+
+        # The stored value must be the logical opposite of the previous value,
+        # as observed through the admin ingredient listing.
+        listing = client.get("/admin/ingredients", headers=headers).json()
+        matches = [item for item in listing if item["id"] == ingredient_id]
+        assert len(matches) == 1, (
+            f"Ingredient id={ingredient_id} should appear exactly once in "
+            f"GET /admin/ingredients"
+        )
+        assert matches[0]["in_cabinet"] is expected, (
+            f"GET /admin/ingredients shows in_cabinet="
+            f"{matches[0]['in_cabinet']!r}, expected {expected}"
+        )
+
+        # And as observed in the underlying database row.
+        row = conn.execute(
+            "SELECT in_cabinet FROM ingredients WHERE id = ?", (ingredient_id,)
+        ).fetchone()
+        assert bool(row[0]) is expected, (
+            f"Stored in_cabinet={row[0]!r}, expected the opposite of {in_cabinet}"
+        )
+
+    conn.close()
+
+
+# ===========================================================================
+# Property 11: Add ingredient round-trip
+# ===========================================================================
+
+_existing_names_st = st.lists(
+    _name_st, min_size=0, max_size=5
+).filter(lambda lst: len(set(lst)) == len(lst))
+
+_padding_st = st.text(alphabet=" \t", min_size=0, max_size=3)
+
+
+@settings(max_examples=100, deadline=None)
+@given(
+    existing=_existing_names_st,
+    name=_name_st,
+    pad_left=_padding_st,
+    pad_right=_padding_st,
+    in_cabinet=st.booleans(),
+)
+def test_property_11_add_ingredient_round_trip(
+    existing, name, pad_left, pad_right, in_cabinet
+):
+    """Property 11: Add ingredient round-trip.
+
+    For any valid unique ingredient name, after POST /admin/ingredients
+    succeeds, the ingredient should appear in the list returned by
+    GET /admin/ingredients — exactly once, with the submitted (trimmed)
+    name and the submitted cabinet status — alongside every ingredient
+    that already existed.
+
+    # Feature: drink-menu-recipe-book, Property 11: Add ingredient round-trip
+    Validates: Requirements 5.3
+    """
+    # "Unique" means distinct from every name already stored in the system.
+    assume(name not in existing)
+
+    conn = _make_db()
+    # Seed an admin plus a pre-issued session token (bcrypt login per example
+    # is too slow for Hypothesis's per-example deadline; the real session
+    # validation in _require_auth still runs against this row).
+    admin_id = conn.execute(
+        "INSERT INTO admins (username, password_hash) VALUES (?, ?)",
+        ("admin", "unused-hash"),
+    ).lastrowid
+    expires = (datetime.utcnow() + timedelta(hours=1)).isoformat()
+    conn.execute(
+        "INSERT INTO sessions (token, admin_id, created_at, expires_at) VALUES (?, ?, ?, ?)",
+        ("prop11-session-token", admin_id, datetime.utcnow().isoformat(), expires),
+    )
+    conn.commit()
+
+    # Pre-seeded ingredients the new name must not collide with
+    for existing_name in existing:
+        conn.execute(
+            "INSERT INTO ingredients (name, in_cabinet) VALUES (?, ?)",
+            (existing_name, 1),
+        )
+    conn.commit()
+
+    submitted_name = f"{pad_left}{name}{pad_right}"
+
+    with patch.object(app_module, "get_connection", return_value=_FakeConnection(conn)):
+        client = TestClient(app)
+        headers = {"Authorization": "Bearer prop11-session-token"}
+
+        response = client.post(
+            "/admin/ingredients",
+            json={"name": submitted_name, "in_cabinet": in_cabinet},
+            headers=headers,
+        )
+        assert response.status_code == 201, (
+            f"POST /admin/ingredients with name={submitted_name!r} returned "
+            f"{response.status_code}: {response.json()!r}"
+        )
+        created = response.json()
+        assert created["name"] == name, (
+            f"POST response name={created['name']!r}, expected trimmed {name!r}"
+        )
+        assert created["in_cabinet"] is in_cabinet
+
+        # Round-trip: the new ingredient must appear in the admin listing.
+        listing = client.get("/admin/ingredients", headers=headers)
+        assert listing.status_code == 200
+        items = listing.json()
+        matches = [item for item in items if item["name"] == name]
+        assert len(matches) == 1, (
+            f"Ingredient name={name!r} appears {len(matches)} times in "
+            f"GET /admin/ingredients, expected exactly once"
+        )
+        assert matches[0]["id"] == created["id"], (
+            f"Listed ingredient id={matches[0]['id']!r} does not match the "
+            f"created ingredient id={created['id']!r}"
+        )
+        assert matches[0]["in_cabinet"] is in_cabinet
+
+        # The listing must still contain every pre-existing ingredient.
+        listed_names = {item["name"] for item in items}
+        expected_names = set(existing)
+        expected_names.add(name)
+        assert listed_names == expected_names, (
+            f"GET /admin/ingredients returned names {listed_names!r}, expected "
+            f"{expected_names!r}"
+        )
+
+    conn.close()
