@@ -444,12 +444,33 @@ async def admin_toggle_ingredient(ingredient_id: int, request: Request):
 
 @app.get("/admin/drinks")
 async def admin_list_drinks(request: Request):
-    """List all drinks regardless of cabinet state. Requirements: 8.1"""
+    """List all drinks regardless of cabinet state.
+
+    Returns every drink in the system with its list-item fields
+    (id, name, image_url, abv, recipe_type), unlike GET /drinks which
+    filters to cabinet-available drinks only.
+
+    Requirements: 8.1
+    """
     err = _require_auth(request)
     if err:
         return err
-    # TODO: implement in task 5.1
-    return []
+
+    query = """
+        SELECT id, name, image_url, abv, recipe_type
+        FROM drinks
+        ORDER BY name
+    """
+    conn = get_connection()
+    try:
+        cursor = conn.cursor(dictionary=True)
+        cursor.execute(query)
+        rows = cursor.fetchall()
+        cursor.close()
+    finally:
+        conn.close()
+
+    return rows
 
 @app.post("/admin/drinks")
 async def admin_create_drink(request: Request):

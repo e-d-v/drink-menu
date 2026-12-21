@@ -88,6 +88,18 @@
         "chatSessionId": "sess_220cbf9f-2f06-4c28-86a5-3e54b803bbe7",
         "timestamp": 1797885250728
       }
+    ],
+    "5.1 Implement `GET /admin/drinks` — return all drinks regardless of cabinet state": [
+      {
+        "executionId": "0ad872d1-8aae-4a64-80e3-6ec5e6c1b527",
+        "chatSessionId": "sess_420f976f-e345-4e27-8273-057e2e0a725b",
+        "timestamp": 1797891699330
+      },
+      {
+        "executionId": "0ad872d1-8aae-4a64-80e3-6ec5e6c1b527",
+        "chatSessionId": "sess_420f976f-e345-4e27-8273-057e2e0a725b",
+        "timestamp": 1797891781023
+      }
     ]
   }
 }

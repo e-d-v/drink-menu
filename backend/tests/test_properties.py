@@ -1015,6 +1015,97 @@ class TestAdminToggleIngredient:
 
 
 # ===========================================================================
+# Unit tests: GET /admin/drinks  (Requirements 8.1)
+# ===========================================================================
+
+class TestAdminListDrinks:
+    """Unit tests for GET /admin/drinks. Requirements 8.1"""
+
+    def _auth_headers(self, client, db) -> dict:
+        """Seed an admin, log in, and return auth headers."""
+        seed_admin(db, username="admin", password="secret")
+        token = client.post(
+            "/auth/login", json={"username": "admin", "password": "secret"}
+        ).json()["token"]
+        return {"Authorization": f"Bearer {token}"}
+
+    def test_returns_all_drinks_including_non_cabinet_ones(self, db, client):
+        """Drinks whose ingredients are not all in the cabinet are still listed. Requirements 8.1"""
+        seed_ingredients(db, ("Tequila", True), ("Vodka", False))
+        margarita_id = seed_drink(db, name="Margarita", ingredient_names=("Tequila",))
+        screwdriver_id = seed_drink(db, name="Screwdriver", ingredient_names=("Vodka",))
+        both_id = seed_drink(db, name="Cosmopolitan", ingredient_names=("Tequila", "Vodka"))
+        headers = self._auth_headers(client, db)
+        data = client.get("/admin/drinks", headers=headers).json()
+        returned_ids = {item["id"] for item in data}
+        assert returned_ids == {margarita_id, screwdriver_id, both_id}
+
+    def test_drink_with_no_ingredients_is_still_listed(self, db, client):
+        """A drink row with no ingredient links still appears in the admin list. Requirements 8.1"""
+        drink_id = seed_drink(db, name="Bottle Of Wine", ingredient_names=("Tequila",))
+        conn = db
+        conn.execute("DELETE FROM drink_ingredients WHERE drink_id = ?", (drink_id,))
+        conn.commit()
+        headers = self._auth_headers(client, db)
+        data = client.get("/admin/drinks", headers=headers).json()
+        assert {item["id"] for item in data} == {drink_id}
+
+    def test_returns_correct_json_shape(self, db, client):
+        """Each drink has exactly the list-item fields id, name, image_url, abv, recipe_type."""
+        seed_drink(
+            db, name="Margarita", abv=150, recipe_type="inline",
+            image_url="https://example.com/margarita.jpg",
+        )
+        headers = self._auth_headers(client, db)
+        data = client.get("/admin/drinks", headers=headers).json()
+        assert len(data) == 1
+        assert set(data[0].keys()) == {"id", "name", "image_url", "abv", "recipe_type"}
+        assert data[0]["name"] == "Margarita"
+        assert data[0]["image_url"] == "https://example.com/margarita.jpg"
+        assert data[0]["abv"] == 150
+        assert data[0]["recipe_type"] == "inline"
+
+    def test_abv_is_returned_raw_without_rescaling(self, db, client):
+        """ABV is returned as the stored integer, not divided by 10. Requirements 8.1"""
+        seed_drink(db, name="Beer", abv=50)
+        headers = self._auth_headers(client, db)
+        data = client.get("/admin/drinks", headers=headers).json()
+        assert data[0]["abv"] == 50
+
+    def test_returns_drinks_of_both_recipe_types(self, db, client):
+        """Both inline and link drinks appear in the listing. Requirements 8.1"""
+        seed_drink(db, name="Mojito", recipe_type="inline")
+        seed_drink(db, name="Negroni", recipe_type="link", instructions=None,
+                   url="https://example.com/negroni")
+        headers = self._auth_headers(client, db)
+        data = client.get("/admin/drinks", headers=headers).json()
+        types = {item["recipe_type"] for item in data}
+        assert types == {"inline", "link"}
+
+    def test_returns_empty_list_when_no_drinks(self, db, client):
+        """Returns an empty list when the drinks table is empty. Requirements 8.1"""
+        headers = self._auth_headers(client, db)
+        assert client.get("/admin/drinks", headers=headers).json() == []
+
+    def test_returns_drinks_ordered_by_name(self, db, client):
+        """Results are ordered alphabetically by name. Requirements 8.1"""
+        seed_drink(db, name="Rum Punch")
+        seed_drink(db, name="Gin Fizz")
+        seed_drink(db, name="Absinthe Frappe")
+        headers = self._auth_headers(client, db)
+        data = client.get("/admin/drinks", headers=headers).json()
+        names = [item["name"] for item in data]
+        assert names == sorted(names)
+
+    def test_missing_auth_header_returns_401(self, db, client):
+        """Request without an Authorization header returns 401. Requirements 8.1"""
+        seed_drink(db, name="Margarita")
+        response = client.get("/admin/drinks")
+        assert response.status_code == 401
+        assert response.json() == {"error": "Unauthorized"}
+
+
+# ===========================================================================
 # Property 10: Cabinet toggle round-trip
 # ===========================================================================
 
