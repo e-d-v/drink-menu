@@ -37,6 +37,9 @@ graph TD
 - Session tokens are stored in the browser's `localStorage` and sent as `Authorization: Bearer <token>` headers on admin requests.
 - Alcohol percentage is stored as an integer (0–1000) in the database and divided by 10 for display in the Frontend (e.g., 150 → 15.0%).
 - Images are stored as URL strings only; no file upload is supported.
+- All visual styling is driven by a token-based theming system: a single Theme file defines CSS custom properties on `:root`, and components consume only those variables. Publishing an event theme means duplicating the Theme file, adjusting token values (and optionally decorative asset URLs), rebuilding, and redeploying — with no component, service, or API changes. This keeps the retheming effort within an hour.
+- Favorites are pinned client-side: the API returns an `is_favorite` flag on every drink, and the drink menu partitions the list into Favorite and non-Favorite groups, sorts each group by the active sort, and concatenates the Favorite group first. Sorting therefore never displaces a Favorite Drink from the pinned top section, and no server-side ordering logic is needed.
+- The Favorite icon (default star) and every other icon in the Frontend are rendered from FontAwesome 7 Free (`@fortawesome/fontawesome-free`), whose CSS/webfont ships inside the static bundle. Theme icon tokens hold FontAwesome 7 Free icon identifiers (for example `fa-regular fa-star`), so any free icon — such as the New Year's Eve Theme's `fa-solid fa-champagne-glasses` — can be selected by editing token values alone, with no additional icon assets or component changes.
 
 ---
 
@@ -54,13 +57,13 @@ graph TD
 - `/admin/recipes/:id/edit` — Edit recipe (auth-guarded)
 
 **Components:**
-- `DrinkMenuComponent` — Displays the filterable/sortable drink grid
-- `DrinkCardComponent` — Single drink card (name, image, ABV)
+- `DrinkMenuComponent` — Displays the filterable/sortable drink grid, pinned Favorite section first
+- `DrinkCardComponent` — Single drink card (name, image, ABV, icon for Favorite Drinks)
 - `RecipeDetailComponent` — Inline recipe detail view
 - `LoginComponent` — Admin login form
 - `IngredientManagerComponent` — Toggle cabinet status, add ingredients
 - `RecipeManagerComponent` — List all drinks, edit/delete
-- `RecipeFormComponent` — Shared form for add/edit (inline or link type)
+- `RecipeFormComponent` — Shared form for add/edit (inline or link type), including the Favorite toggle
 
 **Services:**
 - `DrinkService` — `GET /drinks`, `GET /drinks/:id`
@@ -70,13 +73,20 @@ graph TD
 - `AuthService` — `POST /auth/login`, `POST /auth/logout`, token storage
 - `AuthGuard` — Redirects unauthenticated users to `/admin/login`
 
+**Theming:**
+- `styles/themes/theme-default.css` — canonical Theme defining the full set of CSS custom properties on `:root` (colors, typography, spacing, decorative imagery, and icons), for example `--color-primary`, `--color-background`, `--color-surface`, `--font-display`, `--spacing-card`, `--decor-background-image`, and `--icon-favorite` whose value is a FontAwesome 7 Free icon identifier defaulting to `fa-regular fa-star`.
+- `styles/themes/theme-new-years-eve.css` — the New Year's Eve event Theme that redefines every token in the canonical set with event-specific values, including an event-specific `--icon-favorite` (`fa-solid fa-champagne-glasses`).
+- The active Theme is selected by a single import in the global stylesheet; component styles reference tokens only (`color: var(--color-primary)`) and never hard-code color, font, or spacing values.
+- Icon tokens are consumed by a small icon directive/component that maps the token's FontAwesome 7 Free identifier to the corresponding `fa-solid` markup, so component templates reference only the token and any free icon can be swapped by Theme edits.
+- Retheming runbook (kept in the repository alongside the themes): duplicate the canonical Theme file, override token values, optionally point `--decor-*` tokens at event asset URLs, build, and deploy the static bundle.
+
 ### Backend (Python REST API)
 
 **Endpoints:**
 
 | Method | Path | Auth | Description |
 |--------|------|------|-------------|
-| GET | `/drinks` | No | List drinks available from cabinet |
+| GET | `/drinks` | No | List drinks available from cabinet, including favorite status |
 | GET | `/drinks/:id` | No | Get single drink with recipe |
 | GET | `/ingredients` | No | List all ingredients currently in cabinet |
 | POST | `/auth/login` | No | Authenticate admin |
@@ -85,8 +95,8 @@ graph TD
 | POST | `/admin/ingredients` | Yes | Add new ingredient |
 | PATCH | `/admin/ingredients/:id` | Yes | Toggle cabinet status |
 | GET | `/admin/drinks` | Yes | List all drinks regardless of ingredient availability |
-| POST | `/admin/drinks` | Yes | Create drink + recipe |
-| PUT | `/admin/drinks/:id` | Yes | Update drink + recipe |
+| POST | `/admin/drinks` | Yes | Create drink + recipe (accepts `is_favorite`) |
+| PUT | `/admin/drinks/:id` | Yes | Update drink + recipe (accepts `is_favorite`) |
 | DELETE | `/admin/drinks/:id` | Yes | Delete drink + recipe |
 
 **Middleware:**
@@ -110,6 +120,7 @@ CREATE TABLE drinks (
     name            VARCHAR(255) NOT NULL,
     image_url       VARCHAR(2048),
     abv             INT NOT NULL,          -- stored as 0-1000 (divide by 10 for display)
+    is_favorite     BOOLEAN NOT NULL DEFAULT FALSE,  -- admin-flagged event highlight
     recipe_type     ENUM('inline','link') NOT NULL
 );
 
@@ -153,6 +164,7 @@ CREATE TABLE sessions (
   "name": "Margarita",
   "image_url": "https://example.com/margarita.jpg",
   "abv": 150,
+  "is_favorite": true,
   "recipe_type": "inline"
 }
 ```
@@ -164,6 +176,7 @@ CREATE TABLE sessions (
   "name": "Margarita",
   "image_url": "https://example.com/margarita.jpg",
   "abv": 150,
+  "is_favorite": true,
   "recipe_type": "inline",
   "ingredients": ["Tequila", "Triple Sec", "Lime Juice"],
   "instructions": "Combine ingredients...\nShake well.",
@@ -361,6 +374,26 @@ CREATE TABLE sessions (
 
 ---
 
+### Property 22: Favorite pinning and group sorting
+
+*For any* list of drinks with arbitrary favorite flags and any active sort (default order, ABV ascending, or ABV descending), the ordered list produced by the drink menu's ordering function should contain every Favorite Drink before any non-Favorite Drink, and within the Favorite group and within the non-Favorite group the drinks should appear in the selected sort order.
+
+**Validates: Requirements 12.1, 12.2**
+
+---
+
+### Property 23: Favorite flag round-trip
+
+*For any* drink created or updated with a given favorite status through `POST /admin/drinks` or `PUT /admin/drinks/:id`, the responses of `GET /drinks` and `GET /drinks/:id` should include an `is_favorite` value matching the stored status, and toggling the status through an update should invert the previously stored value.
+
+**Validates: Requirements 12.5, 12.6**
+
+---
+
+Requirement 11 (Event-Themed UI Retheming), Requirement 13 (Standardized Icon Set), and the rendering criteria of Requirement 12 (12.3 star icon display, 12.4 Theme-token Favorite icon) are intentionally excluded from the property list above. Theming and icon rendering are configuration-driven UI styling, so they are covered by the example-based and static theming tests described in the Testing Strategy section (theme completeness, no hard-coded styling, FontAwesome-only icon compliance, icon token semantics, theme swap isolation, and star-icon component rendering).
+
+---
+
 ## Error Handling
 
 ### API Error Responses
@@ -404,7 +437,13 @@ Both unit tests and property-based tests are required. They are complementary:
 - `LoginComponent`: shows error message on 401 response, stores token on success.
 - `AuthGuard`: redirects to `/admin/login` when no token present.
 - `RecipeDetailComponent`: navigates to external URL for link-type drinks.
-- `RecipeFormComponent`: does not call API when form is invalid.
+- `RecipeFormComponent`: does not call API when form is invalid, pre-populates and submits the Favorite toggle.
+- `DrinkCardComponent`: renders the star icon from the Theme's FontAwesome 7 Free icon token when `is_favorite` is true and omits it otherwise.
+- Theming (Requirement 11 is validated with example-based and static tests rather than property-based tests, because Theme switching is configuration-driven UI styling):
+  - Theme completeness: each shipped Theme file (`theme-default.css`, `theme-new-years-eve.css`) defines a value for every token in the canonical token list, so swapping Themes never leaves a token unresolved.
+  - No hard-coded styling: a static check over all component style files fails if it finds literal color, font, or spacing values outside the Theme files (Requirement 11.5).
+  - Icon token semantics: each shipped Theme's icon tokens resolve to valid FontAwesome 7 Free icon identifiers, and overriding `--icon-favorite` in the event Theme changes the rendered icon with no component changes (Requirement 13.2, 13.4).
+  - Theme swap isolation: changing only the Theme import leaves all component/service unit tests passing, demonstrating unchanged functional behavior (Requirement 11.4).
 
 **Property-based tests** (fast-check):
 - Minimum 100 iterations per property test.
@@ -420,6 +459,7 @@ Both unit tests and property-based tests are required. They are complementary:
 | Property 9 | For any ingredient list, IngredientManagerComponent renders all items with correct cabinet status |
 | Property 13 | For any recipe form with a missing required field, form is invalid and no HTTP call is made |
 | Property 16 | For any drink, edit form fields are pre-populated with current drink values |
+| Property 22 | For any drink list, favorite flags, and sort selection, favorites come first and each group is sorted internally by the selected order |
 
 ### Backend Testing (Python — pytest + hypothesis)
 
@@ -449,3 +489,4 @@ Both unit tests and property-based tests are required. They are complementary:
 | Property 19 | For any image URL string, stored URL round-trips through create → retrieve |
 | Property 20 | For any request missing a required field, API returns 400 with error message |
 | Property 21 | For any ABV in [0,1000], stored as N, returned as N; outside range returns 400 |
+| Property 23 | For any favorite status on create or update, GET returns the matching `is_favorite`; toggling inverts the stored value |

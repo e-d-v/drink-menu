@@ -6,6 +6,10 @@ An online drink menu and recipe book web application. The system allows any visi
 
 The frontend is built with Angular v21 compiled to static HTML/CSS/JS, served via cPanel. The backend is a Python 3.11.14 application running as a Python Application on cPanel, backed by a MariaDB 10.6.24 database. The UI is mobile-first, optimized for iPad use.
 
+The Frontend's visual styling is centralized in theme tokens so the UI can be rethemed for specific events (for example, a Christmas or New Year's Eve menu) by editing token values only, allowing a themed update to be published in under one hour of work without backend or component-logic changes. The first shipped event Theme is a New Year's Eve Theme, matching the first event after deployment.
+
+All icons rendered by the Frontend, including the Favorite star icon, come from the FontAwesome 7 Free icon set, so event Themes can select any available icon through token changes alone.
+
 ## Glossary
 
 - **System**: The drink menu and recipe book web application as a whole
@@ -20,6 +24,9 @@ The frontend is built with Angular v21 compiled to static HTML/CSS/JS, served vi
 - **Cabinet**: The current collection of Ingredients available for making drinks
 - **Admin**: An authenticated user with permission to manage Drinks and the Cabinet
 - **Visitor**: An unauthenticated user browsing the drink menu
+- **Theme**: A named collection of visual styling tokens (colors, typography, spacing, decorative imagery) applied to the Frontend, swappable without changes to component or service code
+- **Favorite**: A Drink flagged by an Admin to highlight it for the current event Theme; Favorite Drinks are pinned to the top of the drink list and rendered with a star icon
+- **FontAwesome_7_Free**: The free tier of the Font Awesome 7 icon library (npm package `@fortawesome/fontawesome-free`), the sole icon source for the Frontend
 
 ---
 
@@ -156,3 +163,45 @@ The frontend is built with Angular v21 compiled to static HTML/CSS/JS, served vi
 2. IF a request to create or update a Drink omits a required field, THEN THE API SHALL return a 400 response with a descriptive error message.
 3. THE API SHALL store alcohol percentage as a numeric value between 0 and 1000 inclusive, and the Frontend SHALL display this value divided by 10.
 4. IF a request provides an alcohol percentage outside the range 0 to 1000, THEN THE API SHALL return a 400 response.
+
+---
+
+### Requirement 11: Event-Themed UI Retheming
+
+**User Story:** As an Admin, I want to retheme the entire UI for a specific event by editing Theme tokens only, so that a themed menu update can be published in under one hour of work.
+
+#### Acceptance Criteria
+
+1. THE Frontend SHALL define all visual styling for colors, typography, spacing, and decorative imagery through a centralized Theme consisting of theme tokens, kept separate from component markup, component logic, services, and the API.
+2. WHEN Theme token values are modified or a new Theme is defined, THE Frontend SHALL apply the updated visual styling across all public and admin pages without changes to component code, service code, or the API.
+3. THE Frontend SHALL ship with a default Theme and a New Year's Eve event Theme that differ only in Theme token values.
+4. WHEN a Theme change is deployed, THE Frontend SHALL preserve all existing functional behavior for browsing, sorting, filtering, recipe viewing, and admin management.
+5. WHERE component styling is authored, THE Frontend SHALL source all color, font, and spacing values from Theme tokens rather than hard-coded values.
+
+---
+
+### Requirement 12: Favorite Drinks for Event Highlighting
+
+**User Story:** As an Admin, I want to favorite certain Drinks so that they appear at the top of the drink list with a star icon, marking them as featured for the current event Theme.
+
+#### Acceptance Criteria
+
+1. WHEN the Visitor loads or interacts with the drink menu page, THE Frontend SHALL display every Favorite Drink before every non-Favorite Drink, regardless of the active sort order.
+2. WHEN a sort control is applied, THE Frontend SHALL order Favorite Drinks among themselves and non-Favorite Drinks among themselves according to the selected sort.
+3. WHEN a Favorite Drink is displayed in the drink list, THE Frontend SHALL render a star icon adjacent to the Drink's name.
+4. WHEN the Theme's Favorite icon token is changed, THE Frontend SHALL display the new icon for Favorite Drinks without changes to component code.
+5. WHEN an authenticated Admin toggles a Drink's Favorite status, THE API SHALL update the stored Favorite status and THE Frontend SHALL reflect the updated status in the drink list.
+6. THE API SHALL store and return the Favorite status for each Drink so the Frontend can determine icon display and list ordering.
+
+---
+
+### Requirement 13: Standardized Icon Set (FontAwesome 7 Free)
+
+**User Story:** As a Theme author, I want every icon in the Frontend drawn from the FontAwesome 7 Free set, so that retheming can select any event-appropriate icon (such as replacing the Favorite star) through token changes alone.
+
+#### Acceptance Criteria
+
+1. THE Frontend SHALL render every displayed icon, including the Favorite star icon, from the FontAwesome_7_Free icon set.
+2. WHERE an icon token is defined in a Theme, THE Frontend SHALL express the token value as a FontAwesome_7_Free icon identifier.
+3. THE Frontend SHALL NOT bundle or reference icon assets from any source other than FontAwesome_7_Free.
+4. WHEN a Theme changes an icon token value to another FontAwesome_7_Free icon identifier, THE Frontend SHALL render the new icon without changes to component code.

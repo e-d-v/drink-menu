@@ -2,7 +2,7 @@
 
 ## Overview
 
-Implement the drink menu and recipe book web application incrementally: database schema first, then the Python REST API, then the Angular frontend. Each phase builds on the previous, ending with full integration.
+Implement the drink menu and recipe book web application incrementally: database schema first, then the Python REST API, then the Angular frontend. Each phase builds on the previous, ending with full integration. The frontend phase also establishes the token-based Theme system so the UI can be rethemed for events with token-only changes.
 
 ## Tasks
 
@@ -94,53 +94,63 @@ Implement the drink menu and recipe book web application incrementally: database
     - **Property 15: Admin recipe list shows all drinks**
     - **Validates: Requirements 8.1**
 
-  - [ ] 5.3 Implement `POST /admin/drinks` — create drink with inline or link recipe
-    - Validate required fields: name, abv (0–1000), recipe_type, at least one ingredient
-    - Return 400 with descriptive error on missing/invalid fields
-    - _Requirements: 6.2, 7.2, 10.1, 10.2, 10.4_
+  - [ ] 5.3 Add Favorite flag persistence and exposure
+    - Add `is_favorite BOOLEAN NOT NULL DEFAULT FALSE` to the `drinks` table (schema.sql migration for the already-created schema)
+    - Include `is_favorite` in the JSON of `GET /drinks`, `GET /drinks/:id`, `GET /admin/drinks`, and the admin create/update responses
+    - _Requirements: 12.5, 12.6_
 
-  - [ ]* 5.4 Write property test for inline drink creation round-trip
+  - [ ] 5.4 Implement `POST /admin/drinks` — create drink with inline or link recipe
+    - Validate required fields: name, abv (0–1000), recipe_type, at least one ingredient
+    - Accept and persist the `is_favorite` flag (default false when omitted)
+    - Return 400 with descriptive error on missing/invalid fields
+    - _Requirements: 6.2, 7.2, 10.1, 10.2, 10.4, 12.6_
+
+  - [ ]* 5.5 Write property test for inline drink creation round-trip
     - **Property 12: Inline drink creation round-trip**
     - **Validates: Requirements 6.2**
 
-  - [ ]* 5.5 Write property test for link drink creation round-trip
+  - [ ]* 5.6 Write property test for link drink creation round-trip
     - **Property 14: Link drink creation round-trip**
     - **Validates: Requirements 7.2**
 
-  - [ ]* 5.6 Write property test for API required field enforcement
+  - [ ]* 5.7 Write property test for API required field enforcement
     - **Property 20: API required field enforcement**
     - **Validates: Requirements 10.1, 10.2**
 
-  - [ ]* 5.7 Write property test for ABV storage and range validation
+  - [ ]* 5.8 Write property test for ABV storage and range validation
     - **Property 21: ABV storage and display transformation**
     - **Validates: Requirements 10.3, 10.4**
 
-  - [ ] 5.8 Implement `PUT /admin/drinks/:id` — update drink and recipe
-    - Same validation as POST; return 404 if drink not found
-    - _Requirements: 8.3_
+  - [ ] 5.9 Implement `PUT /admin/drinks/:id` — update drink and recipe
+    - Same validation as POST; accept and persist `is_favorite` toggles; return 404 if drink not found
+    - _Requirements: 8.3, 12.5, 12.6_
 
-  - [ ]* 5.9 Write property test for edit drink round-trip
+  - [ ]* 5.10 Write property test for edit drink round-trip
     - **Property 17: Edit drink round-trip**
     - **Validates: Requirements 8.3**
 
-  - [ ] 5.10 Implement `DELETE /admin/drinks/:id` — delete drink and associated recipe
+  - [ ] 5.11 Implement `DELETE /admin/drinks/:id` — delete drink and associated recipe
     - Return 404 if drink not found; cascade deletes handled by FK constraints
     - _Requirements: 8.4_
 
-  - [ ] 5.11 Write unit tests for admin drink endpoints
+  - [ ] 5.12 Write unit tests for admin drink endpoints
     - Edit non-existent drink returns 404
     - Delete non-existent drink returns 404
     - Missing required field on create returns 400 with error message
     - ABV out of range returns 400
     - _Requirements: 8.3, 8.4, 10.1, 10.2, 10.4_
 
-  - [ ]* 5.12 Write property test for delete drink removes record
+  - [ ]* 5.13 Write property test for delete drink removes record
     - **Property 18: Delete drink removes record**
     - **Validates: Requirements 8.4**
 
-  - [ ]* 5.13 Write property test for image URL round-trip
+  - [ ]* 5.14 Write property test for image URL round-trip
     - **Property 19: Image URL round-trip**
     - **Validates: Requirements 9.2**
+
+  - [ ]* 5.15 Write property test for favorite flag round-trip
+    - **Property 23: Favorite flag round-trip**
+    - **Validates: Requirements 12.5, 12.6**
 
 - [ ] 6. Backend checkpoint — Ensure all tests pass
   - Ensure all pytest unit tests and Hypothesis property tests pass, ask the user if questions arise.
@@ -148,9 +158,10 @@ Implement the drink menu and recipe book web application incrementally: database
 - [ ] 7. Set up Angular v21 project structure
   - Scaffold Angular v21 app with routing module
   - Configure `HttpClientModule` and environment files for API base URL
+  - Add the FontAwesome 7 Free stylesheet and webfonts (`@fortawesome/fontawesome-free`) to the build as the sole icon source
   - Set up Jest for unit tests and fast-check for property-based tests
   - Create shared `ErrorNotificationComponent` for surfacing API errors
-  - _Requirements: 4.4_
+  - _Requirements: 4.4, 13.1, 13.3_
 
 - [ ] 8. Implement Angular services and auth guard
   - [ ] 8.1 Implement `AuthService` — `POST /auth/login`, `POST /auth/logout`, token storage in `localStorage`
@@ -170,23 +181,23 @@ Implement the drink menu and recipe book web application incrementally: database
     - **Property 7: Auth guard covers all admin routes**
     - **Validates: Requirements 4.4**
 
-  - [ ] 8.4 Implement `DrinkService` — `GET /drinks`, `GET /drinks/:id`
+  - [ ] 8.5 Implement `DrinkService` — `GET /drinks`, `GET /drinks/:id`
     - _Requirements: 1.1, 3.1_
 
-  - [ ] 8.5 Implement `IngredientService` — `GET /ingredients`
+  - [ ] 8.6 Implement `IngredientService` — `GET /ingredients`
     - _Requirements: 2.2_
 
-  - [ ] 8.6 Implement `IngredientAdminService` — `GET /admin/ingredients`, `POST /admin/ingredients`, `PATCH /admin/ingredients/:id`
+  - [ ] 8.7 Implement `IngredientAdminService` — `GET /admin/ingredients`, `POST /admin/ingredients`, `PATCH /admin/ingredients/:id`
     - Attach auth header on all calls; handle 401 by triggering logout
     - _Requirements: 5.1, 5.2, 5.3_
 
-  - [ ] 8.7 Implement `RecipeAdminService` — `GET /admin/drinks`, `POST /admin/drinks`, `PUT /admin/drinks/:id`, `DELETE /admin/drinks/:id`
+  - [ ] 8.8 Implement `RecipeAdminService` — `GET /admin/drinks`, `POST /admin/drinks`, `PUT /admin/drinks/:id`, `DELETE /admin/drinks/:id`
     - Attach auth header; handle 401 by triggering logout
     - _Requirements: 8.1, 8.3, 8.4_
 
 - [ ] 9. Implement public-facing Angular components
-  - [ ] 9.1 Implement `DrinkCardComponent` — display drink name, image (or placeholder), and ABV (abv / 10)
-    - _Requirements: 1.3, 1.4, 10.3_
+  - [ ] 9.1 Implement `DrinkCardComponent` — display drink name, image (or placeholder), ABV (abv / 10), and the Favorite icon rendered from the Theme's `--icon-favorite` FontAwesome 7 Free identifier when `is_favorite` is true
+    - _Requirements: 1.3, 1.4, 10.3, 12.3, 12.4, 13.1_
 
   - [ ]* 9.2 Write property test for drink card renders required fields
     - **Property 2: Drink card renders required fields**
@@ -194,10 +205,11 @@ Implement the drink menu and recipe book web application incrementally: database
 
   - [ ] 9.3 Implement `DrinkMenuComponent` — load drinks on init, render grid of `DrinkCardComponent`
     - Client-side sort by ABV ascending/descending
+    - Partition the displayed list into Favorite and non-Favorite groups, sort each group by the active sort, and render the Favorite group first (favorites stay pinned under every sort order)
     - Client-side filter by selected ingredients (only cabinet ingredients shown as filter options)
     - Show "no drinks available" message when filtered list is empty
     - On drink card click, check `recipe_type` from the already-loaded drink list: navigate to `/drink/:id` for `inline` type; redirect browser directly to the stored URL for `link` type (no additional API call needed)
-    - _Requirements: 1.1, 2.1, 2.2, 2.3, 2.4, 3.3_
+    - _Requirements: 1.1, 2.1, 2.2, 2.3, 2.4, 3.3, 12.1, 12.2_
 
   - [ ]* 9.4 Write property test for ingredient filter correctness
     - **Property 3: Ingredient filter correctness**
@@ -219,8 +231,13 @@ Implement the drink menu and recipe book web application incrementally: database
   - [ ] 9.8 Write unit tests for public-facing components
     - `DrinkMenuComponent` loads drinks on init and renders empty state when list is empty
     - `DrinkMenuComponent` redirects browser for link-type drinks on card click
+    - `DrinkCardComponent` renders the star icon for favorite drinks and omits it for non-favorites
     - `RecipeDetailComponent` navigates back to menu on 404
-    - _Requirements: 1.1, 2.4, 3.3_
+    - _Requirements: 1.1, 2.4, 3.3, 12.3_
+
+  - [ ]* 9.9 Write property test for favorite pinning and group sorting
+    - **Property 22: Favorite pinning and group sorting**
+    - **Validates: Requirements 12.1, 12.2**
 
 - [ ] 10. Implement admin Angular components
   - [ ] 10.1 Implement `LoginComponent` — admin login form, store token on success, show error on 401
@@ -235,11 +252,11 @@ Implement the drink menu and recipe book web application incrementally: database
     - **Validates: Requirements 5.1**
 
   - [ ] 10.4 Implement `RecipeFormComponent` — shared form for add/edit (inline and link types)
-    - Fields: name, image URL, ABV, ingredient multi-select, recipe type toggle, instructions/URL
+    - Fields: name, image URL, ABV, ingredient multi-select, recipe type toggle, instructions/URL, Favorite toggle
     - Client-side validation: all required fields, URL format for link type, multi-line text input for inline type
     - Do not submit if form is invalid; show inline validation errors
-    - Pre-populate all fields when editing an existing drink
-    - _Requirements: 6.1, 6.3, 6.4, 6.5, 7.1, 7.3, 7.4, 7.5, 8.2_
+    - Pre-populate all fields (including the Favorite toggle) when editing an existing drink
+    - _Requirements: 6.1, 6.3, 6.4, 6.5, 7.1, 7.3, 7.4, 7.5, 8.2, 12.5_
 
   - [ ]* 10.5 Write property test for required field validation on recipe forms
     - **Property 13: Required field validation on recipe forms**
@@ -258,13 +275,26 @@ Implement the drink menu and recipe book web application incrementally: database
     - Show error notification on API error during edit or delete
     - _Requirements: 8.1, 8.4, 8.5_
 
-- [ ] 11. Wire Angular routes and apply mobile-first styles
+- [ ] 11. Wire Angular routes, Theme tokens, and mobile-first styles
   - Register all routes: `/`, `/drink/:id`, `/admin/login`, `/admin/ingredients`, `/admin/recipes`, `/admin/recipes/new`, `/admin/recipes/:id/edit`
   - Apply `AuthGuard` to all `/admin/*` routes except `/admin/login`
-  - Apply mobile-first CSS (iPad-optimized layout, touch-friendly controls)
-  - _Requirements: 4.4_
+  - Apply mobile-first CSS (iPad-optimized layout, touch-friendly controls) styled exclusively with Theme tokens
+  - _Requirements: 4.4, 11.1_
 
-- [ ] 12. Final checkpoint — Ensure all tests pass
+- [ ] 12. Implement the token-based Theme system for event retheming
+  - [ ] 12.1 Create the canonical Theme file defining CSS custom properties on `:root` for colors, typography, spacing, decorative imagery, and icons; icon tokens such as `--icon-favorite` hold FontAwesome 7 Free identifiers (Favorite defaulting to `fa-regular fa-star`); wire the file as the single active Theme import in the global stylesheet
+    - _Requirements: 11.1, 13.2_
+
+  - [ ] 12.2 Create the New Year's Eve event Theme that redefines every canonical token with event-specific values (including an event-specific `--icon-favorite` such as `fa-solid fa-champagne-glasses`), and write the retheming runbook documenting the duplicate-override-build-deploy steps
+    - _Requirements: 11.2, 11.3_
+
+  - [ ] 12.3 Write example-based theming tests: every shipped Theme file defines a value for every canonical token; icon tokens resolve to valid FontAwesome 7 Free identifiers; and a static check fails when component style files contain hard-coded color, font, or spacing literals
+    - _Requirements: 11.1, 11.3, 11.5, 13.1, 13.2, 13.3_
+
+  - [ ] 12.4 Run the full frontend unit and property test suites with only the Theme import switched to the New Year's Eve Theme, confirming all functional tests still pass and the overridden Favorite icon renders
+    - _Requirements: 11.2, 11.4, 12.4, 13.4_
+
+- [ ] 13. Final checkpoint — Ensure all tests pass
   - Ensure all Jest unit tests, fast-check property tests, pytest unit tests, and Hypothesis property tests pass, ask the user if questions arise.
 
 ## Notes
@@ -274,3 +304,26 @@ Implement the drink menu and recipe book web application incrementally: database
 - Checkpoints ensure incremental validation at the end of each major phase
 - Property tests validate universal correctness; unit tests cover specific examples and error conditions
 - ABV is always stored as an integer (0–1000) in the DB and divided by 10 for display
+- All icons are rendered from FontAwesome 7 Free (`@fortawesome/fontawesome-free`); Theme icon tokens hold FontAwesome identifiers so event retheming can swap any free icon with token-only changes
+
+## Task Dependency Graph
+
+```json
+{
+  "waves": [
+    { "id": 0, "tasks": ["1"] },
+    { "id": 1, "tasks": ["2.1", "2.2", "2.3", "2.4", "2.5"] },
+    { "id": 2, "tasks": ["3.1", "3.2", "3.3", "3.4", "3.5"] },
+    { "id": 3, "tasks": ["4.1", "4.2", "4.3", "4.4", "4.5", "4.6"] },
+    { "id": 4, "tasks": ["5.1", "5.2", "5.3", "5.4", "5.5", "5.6", "5.7", "5.8", "5.9", "5.10", "5.11", "5.12", "5.13", "5.14", "5.15"] },
+    { "id": 5, "tasks": ["6"] },
+    { "id": 6, "tasks": ["7"] },
+    { "id": 7, "tasks": ["8.1", "8.2", "8.3", "8.4", "8.5", "8.6", "8.7", "8.8"] },
+    { "id": 8, "tasks": ["9.1", "9.2", "9.3", "9.4", "9.5", "9.6", "9.7", "9.8", "9.9"] },
+    { "id": 9, "tasks": ["10.1", "10.2", "10.3", "10.4", "10.5", "10.6", "10.7", "10.8"] },
+    { "id": 10, "tasks": ["11"] },
+    { "id": 11, "tasks": ["12.1", "12.2", "12.3", "12.4"] },
+    { "id": 12, "tasks": ["13"] }
+  ]
+}
+```
