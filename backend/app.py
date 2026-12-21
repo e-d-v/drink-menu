@@ -218,11 +218,12 @@ def list_drinks():
             d.name,
             d.image_url,
             d.abv,
+            d.is_favorite,
             d.recipe_type
         FROM drinks d
         JOIN drink_ingredients di ON di.drink_id = d.id
         JOIN ingredients i ON i.id = di.ingredient_id
-        GROUP BY d.id, d.name, d.image_url, d.abv, d.recipe_type
+        GROUP BY d.id, d.name, d.image_url, d.abv, d.is_favorite, d.recipe_type
         HAVING
             COUNT(i.id) > 0
             AND COUNT(i.id) = SUM(CASE WHEN i.in_cabinet = TRUE THEN 1 ELSE 0 END)
@@ -236,6 +237,10 @@ def list_drinks():
         cursor.close()
     finally:
         conn.close()
+
+    # Ensure is_favorite is a proper boolean in the response
+    for row in rows:
+        row["is_favorite"] = bool(row["is_favorite"])
 
     return rows
 
@@ -259,6 +264,7 @@ def get_drink(drink_id: int):
                 d.name,
                 d.image_url,
                 d.abv,
+                d.is_favorite,
                 d.recipe_type,
                 r.instructions,
                 r.url
@@ -290,6 +296,7 @@ def get_drink(drink_id: int):
         conn.close()
 
     drink["ingredients"] = [row["name"] for row in ingredient_rows]
+    drink["is_favorite"] = bool(drink["is_favorite"])
     return drink
 
 
@@ -447,17 +454,17 @@ async def admin_list_drinks(request: Request):
     """List all drinks regardless of cabinet state.
 
     Returns every drink in the system with its list-item fields
-    (id, name, image_url, abv, recipe_type), unlike GET /drinks which
-    filters to cabinet-available drinks only.
+    (id, name, image_url, abv, is_favorite, recipe_type), unlike GET /drinks
+    which filters to cabinet-available drinks only.
 
-    Requirements: 8.1
+    Requirements: 8.1, 12.6
     """
     err = _require_auth(request)
     if err:
         return err
 
     query = """
-        SELECT id, name, image_url, abv, recipe_type
+        SELECT id, name, image_url, abv, is_favorite, recipe_type
         FROM drinks
         ORDER BY name
     """
@@ -470,24 +477,34 @@ async def admin_list_drinks(request: Request):
     finally:
         conn.close()
 
+    # Ensure is_favorite is a proper boolean in the response
+    for row in rows:
+        row["is_favorite"] = bool(row["is_favorite"])
+
     return rows
 
 @app.post("/admin/drinks")
 async def admin_create_drink(request: Request):
-    """Create drink + recipe. Requirements: 6.2, 7.2, 10.1, 10.2, 10.4"""
+    """Create drink + recipe, accepting and persisting ``is_favorite``.
+
+    Requirements: 6.2, 7.2, 10.1, 10.2, 10.4, 12.5, 12.6
+    """
     err = _require_auth(request)
     if err:
         return err
-    # TODO: implement in task 5.3
+    # TODO: implement in task 5.4; the response must include is_favorite
     return JSONResponse(status_code=501, content={"error": "Not implemented"})
 
 @app.put("/admin/drinks/{drink_id}")
 async def admin_update_drink(drink_id: int, request: Request):
-    """Update drink + recipe. Requirements: 8.3"""
+    """Update drink + recipe, accepting and persisting ``is_favorite``.
+
+    Requirements: 8.3, 12.5, 12.6
+    """
     err = _require_auth(request)
     if err:
         return err
-    # TODO: implement in task 5.8
+    # TODO: implement in task 5.9; the response must include is_favorite
     return JSONResponse(status_code=501, content={"error": "Not implemented"})
 
 @app.delete("/admin/drinks/{drink_id}")

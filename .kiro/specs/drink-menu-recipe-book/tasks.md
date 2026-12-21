@@ -94,7 +94,7 @@ Implement the drink menu and recipe book web application incrementally: database
     - **Property 15: Admin recipe list shows all drinks**
     - **Validates: Requirements 8.1**
 
-  - [ ] 5.3 Add Favorite flag persistence and exposure
+  - [x] 5.3 Add Favorite flag persistence and exposure
     - Add `is_favorite BOOLEAN NOT NULL DEFAULT FALSE` to the `drinks` table (schema.sql migration for the already-created schema)
     - Include `is_favorite` in the JSON of `GET /drinks`, `GET /drinks/:id`, `GET /admin/drinks`, and the admin create/update responses
     - _Requirements: 12.5, 12.6_

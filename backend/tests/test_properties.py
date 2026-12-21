@@ -42,6 +42,7 @@ CREATE TABLE IF NOT EXISTS drinks (
     name        TEXT NOT NULL,
     image_url   TEXT,
     abv         INTEGER NOT NULL,
+    is_favorite INTEGER NOT NULL DEFAULT 0,
     recipe_type TEXT NOT NULL
 );
 
@@ -201,11 +202,13 @@ def seed_ingredients(conn, *items):
 
 def seed_drink(conn, *, name="Margarita", abv=150, recipe_type="inline",
                image_url=None, instructions="Shake well.", url=None,
+               is_favorite=False,
                ingredient_names=("Tequila", "Lime Juice")):
     """Insert a drink + recipe + ingredients; return the new drink_id."""
     cur = conn.execute(
-        "INSERT INTO drinks (name, image_url, abv, recipe_type) VALUES (?, ?, ?, ?)",
-        (name, image_url, abv, recipe_type),
+        "INSERT INTO drinks (name, image_url, abv, is_favorite, recipe_type) "
+        "VALUES (?, ?, ?, ?, ?)",
+        (name, image_url, abv, 1 if is_favorite else 0, recipe_type),
     )
     drink_id = cur.lastrowid
     conn.execute(
@@ -253,6 +256,7 @@ def _drink_st(num_ingredients: int):
         "name": _name_st,
         "abv": st.integers(min_value=0, max_value=1000),
         "recipe_type": st.sampled_from(["inline", "link"]),
+        "is_favorite": st.booleans(),
         "ingredient_indices": st.lists(
             st.integers(min_value=0, max_value=num_ingredients - 1),
             min_size=1,
@@ -299,8 +303,10 @@ def test_property_1_cabinet_filtering_correctness(ingredients, drinks_seed):
     drink_ids = []
     for drink in drinks:
         cur = conn.execute(
-            "INSERT INTO drinks (name, image_url, abv, recipe_type) VALUES (?, ?, ?, ?)",
-            (drink["name"], None, drink["abv"], drink["recipe_type"]),
+            "INSERT INTO drinks (name, image_url, abv, is_favorite, recipe_type) "
+            "VALUES (?, ?, ?, ?, ?)",
+            (drink["name"], None, drink["abv"],
+             1 if drink["is_favorite"] else 0, drink["recipe_type"]),
         )
         drink_id = cur.lastrowid
         drink_ids.append(drink_id)
@@ -334,6 +340,15 @@ def test_property_1_cabinet_filtering_correctness(ingredients, drinks_seed):
         assert expected_id in returned_ids, (
             f"Drink id={expected_id} has all ingredients in cabinet but was NOT returned."
         )
+
+    # Requirement 12.6: every returned drink carries its stored favorite status
+    for drink, drink_id in zip(drinks, drink_ids):
+        if drink_id in returned_ids:
+            item = next(d for d in response.json() if d["id"] == drink_id)
+            assert item["is_favorite"] is drink["is_favorite"], (
+                f"Drink id={drink_id} returned is_favorite="
+                f"{item['is_favorite']!r}, expected {drink['is_favorite']!r}"
+            )
 
     conn.close()
 
@@ -371,6 +386,8 @@ def test_property_6_recipe_type_round_trip(name, abv, recipe_type):
 
     assert response.status_code == 200
     assert response.json()["recipe_type"] == recipe_type
+    # Requirement 12.6: the stored favorite status is exposed on the detail JSON
+    assert response.json()["is_favorite"] is False
     conn.close()
 
 
@@ -394,6 +411,7 @@ class TestGetDrinkById:
         assert data["name"] == "Margarita"
         assert data["image_url"] == "https://example.com/margarita.jpg"
         assert data["abv"] == 150
+        assert data["is_favorite"] is False
         assert data["recipe_type"] == "inline"
         assert data["instructions"] == "Combine ingredients.\nShake well."
         assert data["url"] is None
@@ -424,6 +442,50 @@ class TestGetDrinkById:
     def test_drink_with_no_image_url_returns_null(self, db, client):
         drink_id = seed_drink(db, image_url=None)
         assert client.get(f"/drinks/{drink_id}").json()["image_url"] is None
+
+
+# ===========================================================================
+# Unit tests: Favorite flag exposure (Requirements 12.5, 12.6)
+# ===========================================================================
+
+class TestFavoriteFlagExposure:
+    """The stored favorite status is exposed on every drink JSON response."""
+
+    def test_public_drinks_list_includes_is_favorite(self, db, client):
+        """GET /drinks items carry is_favorite with the stored value. Requirements 12.6"""
+        seed_drink(db, name="Margarita", is_favorite=True, ingredient_names=("Tequila",))
+        seed_drink(db, name="Mojito", is_favorite=False, ingredient_names=("Tequila",))
+        data = client.get("/drinks").json()
+        flags = {item["name"]: item["is_favorite"] for item in data}
+        assert flags["Margarita"] is True
+        assert flags["Mojito"] is False
+
+    def test_public_drinks_list_item_shape_includes_is_favorite(self, db, client):
+        """List items contain is_favorite between abv and recipe_type. Requirements 12.6"""
+        seed_drink(db, name="Margarita", ingredient_names=("Tequila",))
+        data = client.get("/drinks").json()
+        assert len(data) == 1
+        assert set(data[0].keys()) == {
+            "id", "name", "image_url", "abv", "is_favorite", "recipe_type"
+        }
+        assert list(data[0].keys()) == [
+            "id", "name", "image_url", "abv", "is_favorite", "recipe_type"
+        ]
+
+    def test_public_drink_detail_includes_is_favorite_true(self, db, client):
+        """GET /drinks/:id exposes a stored favorite as true. Requirements 12.6"""
+        drink_id = seed_drink(db, name="Margarita", is_favorite=True)
+        data = client.get(f"/drinks/{drink_id}").json()
+        assert data["is_favorite"] is True
+
+    def test_favorite_flag_does_not_affect_cabinet_availability(self, db, client):
+        """Favorite status alone never changes which drinks GET /drinks returns."""
+        favorite_id = seed_drink(db, name="Favorite Drink", is_favorite=True,
+                                 ingredient_names=("Tequila",))
+        plain_id = seed_drink(db, name="Plain Drink", is_favorite=False,
+                               ingredient_names=("Tequila",))
+        returned_ids = {item["id"] for item in client.get("/drinks").json()}
+        assert returned_ids == {favorite_id, plain_id}
 
 
 # ===========================================================================
@@ -1052,7 +1114,7 @@ class TestAdminListDrinks:
         assert {item["id"] for item in data} == {drink_id}
 
     def test_returns_correct_json_shape(self, db, client):
-        """Each drink has exactly the list-item fields id, name, image_url, abv, recipe_type."""
+        """Each drink has exactly the list-item fields id, name, image_url, abv, is_favorite, recipe_type."""
         seed_drink(
             db, name="Margarita", abv=150, recipe_type="inline",
             image_url="https://example.com/margarita.jpg",
@@ -1060,11 +1122,24 @@ class TestAdminListDrinks:
         headers = self._auth_headers(client, db)
         data = client.get("/admin/drinks", headers=headers).json()
         assert len(data) == 1
-        assert set(data[0].keys()) == {"id", "name", "image_url", "abv", "recipe_type"}
+        assert set(data[0].keys()) == {
+            "id", "name", "image_url", "abv", "is_favorite", "recipe_type"
+        }
         assert data[0]["name"] == "Margarita"
         assert data[0]["image_url"] == "https://example.com/margarita.jpg"
         assert data[0]["abv"] == 150
+        assert data[0]["is_favorite"] is False
         assert data[0]["recipe_type"] == "inline"
+
+    def test_is_favorite_flag_reflects_stored_value(self, db, client):
+        """Stored favorite statuses are exposed as booleans on the admin list. Requirements 12.6"""
+        seed_drink(db, name="Margarita", is_favorite=True)
+        seed_drink(db, name="Mojito", is_favorite=False)
+        headers = self._auth_headers(client, db)
+        data = client.get("/admin/drinks", headers=headers).json()
+        flags = {item["name"]: item["is_favorite"] for item in data}
+        assert flags["Margarita"] is True
+        assert flags["Mojito"] is False
 
     def test_abv_is_returned_raw_without_rescaling(self, db, client):
         """ABV is returned as the stored integer, not divided by 10. Requirements 8.1"""
@@ -1347,8 +1422,10 @@ def test_property_15_admin_recipe_list_shows_all_drinks(ingredients, drinks_seed
     drink_ids = []
     for drink in drinks:
         cur = conn.execute(
-            "INSERT INTO drinks (name, image_url, abv, recipe_type) VALUES (?, ?, ?, ?)",
-            (drink["name"], None, drink["abv"], drink["recipe_type"]),
+            "INSERT INTO drinks (name, image_url, abv, is_favorite, recipe_type) "
+            "VALUES (?, ?, ?, ?, ?)",
+            (drink["name"], None, drink["abv"],
+             1 if drink["is_favorite"] else 0, drink["recipe_type"]),
         )
         drink_id = cur.lastrowid
         drink_ids.append(drink_id)
@@ -1382,5 +1459,7 @@ def test_property_15_admin_recipe_list_shows_all_drinks(ingredients, drinks_seed
             assert item["name"] == drink["name"]
             assert item["abv"] == drink["abv"]
             assert item["recipe_type"] == drink["recipe_type"]
+            # Requirement 12.6: favorite status is exposed and matches the stored value
+            assert item["is_favorite"] is drink["is_favorite"]
 
     conn.close()

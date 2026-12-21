@@ -11,6 +11,7 @@ CREATE TABLE IF NOT EXISTS drinks (
     name            VARCHAR(255) NOT NULL,
     image_url       VARCHAR(2048),
     abv             INT NOT NULL,          -- stored as 0-1000 (divide by 10 for display)
+    is_favorite     BOOLEAN NOT NULL DEFAULT FALSE,  -- admin-flagged event highlight
     recipe_type     ENUM('inline','link') NOT NULL
 );
 
