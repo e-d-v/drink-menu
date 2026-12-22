@@ -86,7 +86,7 @@ Implement the drink menu and recipe book web application incrementally: database
     - **Property 11: Add ingredient round-trip**
     - **Validates: Requirements 5.3**
 
-- [ ] 5. Implement admin drink/recipe endpoints
+- [x] 5. Implement admin drink/recipe endpoints
   - [x] 5.1 Implement `GET /admin/drinks` — return all drinks regardless of cabinet state
     - _Requirements: 8.1_
 
@@ -133,26 +133,26 @@ Implement the drink menu and recipe book web application incrementally: database
     - Return 404 if drink not found; cascade deletes handled by FK constraints
     - _Requirements: 8.4_
 
-  - [ ] 5.12 Write uncovered unit tests for admin drink endpoints
+  - [x] 5.12 Write uncovered unit tests for admin drink endpoints
     - Edit non-existent drink returns 404
     - Delete non-existent drink returns 404
     - Missing required field on create returns 400 with error message
     - ABV out of range returns 400
     - _Requirements: 8.3, 8.4, 10.1, 10.2, 10.4_
 
-  - [ ]* 5.13 Write property test for delete drink removes record
+  - [x] 5.13 Write property test for delete drink removes record
     - **Property 18: Delete drink removes record**
     - **Validates: Requirements 8.4**
 
-  - [ ]* 5.14 Write property test for image URL round-trip
+  - [x] 5.14 Write property test for image URL round-trip
     - **Property 19: Image URL round-trip**
     - **Validates: Requirements 9.2**
 
-  - [ ]* 5.15 Write property test for favorite flag round-trip
+  - [x] 5.15 Write property test for favorite flag round-trip
     - **Property 23: Favorite flag round-trip**
     - **Validates: Requirements 12.5, 12.6**
 
-- [ ] 6. Backend checkpoint — Ensure all tests pass
+- [x] 6. Backend checkpoint — Ensure all tests pass
   - Ensure all pytest unit tests and Hypothesis property tests pass, ask the user if questions arise.
 
 - [ ] 7. Set up Angular v21 project structure

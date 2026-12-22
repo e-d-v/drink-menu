@@ -31,6 +31,18 @@
     "5.10 Write property test for edit drink round-trip": {
       "status": "passed",
       "lastRunTimestamp": 1797957206909
+    },
+    "5.13 Write property test for delete drink removes record": {
+      "status": "passed",
+      "lastRunTimestamp": 1797961291369
+    },
+    "5.14 Write property test for image URL round-trip": {
+      "status": "passed",
+      "lastRunTimestamp": 1797966289763
+    },
+    "5.15 Write property test for favorite flag round-trip": {
+      "status": "passed",
+      "lastRunTimestamp": 1797967108240
     }
   },
   "executionHistory": {
@@ -243,6 +255,61 @@
         "executionId": "888ffa50-6b88-43ba-9607-13605bca2eaf",
         "chatSessionId": "sess_a173aa18-f236-4494-8f2c-4eafd1c16286",
         "timestamp": 1797958742565
+      }
+    ],
+    "5.12 Write uncovered unit tests for admin drink endpoints": [
+      {
+        "executionId": "edd9b4d7-4447-44e3-b7ba-b0d99859fb16",
+        "chatSessionId": "sess_a05915bf-d8fb-4257-a879-98bf65d0f01b",
+        "timestamp": 1797960991991
+      },
+      {
+        "executionId": "edd9b4d7-4447-44e3-b7ba-b0d99859fb16",
+        "chatSessionId": "sess_a05915bf-d8fb-4257-a879-98bf65d0f01b",
+        "timestamp": 1797961091041
+      }
+    ],
+    "5. Implement admin drink/recipe endpoints": [
+      {
+        "executionId": "edd9b4d7-4447-44e3-b7ba-b0d99859fb16",
+        "chatSessionId": "sess_a05915bf-d8fb-4257-a879-98bf65d0f01b",
+        "timestamp": 1797961091080
+      }
+    ],
+    "5.13 Write property test for delete drink removes record": [
+      {
+        "executionId": "cbaa3c29-3af9-45c6-8455-c055737cb8ee",
+        "chatSessionId": "sess_c84448bc-9ed9-403a-ab04-afc77cae6791",
+        "timestamp": 1797961209224
+      },
+      {
+        "executionId": "cbaa3c29-3af9-45c6-8455-c055737cb8ee",
+        "chatSessionId": "sess_c84448bc-9ed9-403a-ab04-afc77cae6791",
+        "timestamp": 1797961298636
+      }
+    ],
+    "5.14 Write property test for image URL round-trip": [
+      {
+        "executionId": "4d4090f8-face-4b42-9cd4-e24f7fd0fa39",
+        "chatSessionId": "sess_09cf2598-1217-4a51-9fd5-fd9420279ea6",
+        "timestamp": 1797966214426
+      },
+      {
+        "executionId": "4d4090f8-face-4b42-9cd4-e24f7fd0fa39",
+        "chatSessionId": "sess_09cf2598-1217-4a51-9fd5-fd9420279ea6",
+        "timestamp": 1797966296309
+      }
+    ],
+    "5.15 Write property test for favorite flag round-trip": [
+      {
+        "executionId": "75e0ebde-4d0a-4207-b2eb-592e1494ffb0",
+        "chatSessionId": "sess_821bd3bb-f8a6-450f-a85b-05f5f115877e",
+        "timestamp": 1797967001007
+      },
+      {
+        "executionId": "75e0ebde-4d0a-4207-b2eb-592e1494ffb0",
+        "chatSessionId": "sess_821bd3bb-f8a6-450f-a85b-05f5f115877e",
+        "timestamp": 1797967114218
       }
     ]
   }

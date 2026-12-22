@@ -7,6 +7,9 @@
 # Feature: drink-menu-recipe-book, Property 15: Admin recipe list shows all drinks
 # Feature: drink-menu-recipe-book, Property 17: Edit drink round-trip
 # Feature: drink-menu-recipe-book, Property 21: ABV storage and display transformation
+# Feature: drink-menu-recipe-book, Property 18: For any drink, DELETE then GET returns 404
+# Feature: drink-menu-recipe-book, Property 23: Favorite flag round-trip
+# Feature: drink-menu-recipe-book, Property 19: Image URL round-trip
 # Feature: drink-menu-recipe-book, Property 20: For any request to create or update a drink that omits drink name, alcohol percentage, recipe type, or all ingredients, the API should return a 400 response with a non-empty error message.
 """
 
@@ -2882,6 +2885,171 @@ def test_property_17_edit_drink_round_trip(
 
 
 # ===========================================================================
+# Property 18: Delete drink removes record
+# ===========================================================================
+
+@settings(max_examples=100, deadline=None)
+@given(
+    ingredients=st.lists(_ingredient_st, min_size=1, max_size=8).filter(
+        lambda lst: len({i["name"] for i in lst}) == len(lst)
+    ),
+    drinks_seed=st.data(),
+)
+def test_property_18_delete_drink_removes_record(ingredients, drinks_seed):
+    """Property 18: Delete drink removes record.
+
+    For any existing drink, after DELETE /admin/drinks/:id succeeds,
+    GET /drinks/:id returns a 404 response, the drink does not appear in any
+    drink listing (public GET /drinks and admin GET /admin/drinks), and the
+    associated recipe row and ingredient links are removed while every other
+    drink, recipe, and ingredient survives untouched.
+
+    # Feature: drink-menu-recipe-book, Property 18: For any drink, DELETE then GET returns 404
+    Validates: Requirements 8.4
+    """
+    num_ingredients = len(ingredients)
+    drinks = drinks_seed.draw(st.lists(_drink_st(num_ingredients), min_size=1, max_size=6))
+    target_index = drinks_seed.draw(
+        st.integers(min_value=0, max_value=len(drinks) - 1)
+    )
+
+    conn = _make_db()
+    # Seed an admin plus a pre-issued session token (bcrypt login per example
+    # is too slow for Hypothesis's per-example deadline; the real session
+    # validation in _require_auth still runs against this row).
+    admin_id = conn.execute(
+        "INSERT INTO admins (username, password_hash) VALUES (?, ?)",
+        ("admin", "unused-hash"),
+    ).lastrowid
+    expires = (datetime.utcnow() + timedelta(hours=1)).isoformat()
+    conn.execute(
+        "INSERT INTO sessions (token, admin_id, created_at, expires_at) VALUES (?, ?, ?, ?)",
+        ("prop18-session-token", admin_id, datetime.utcnow().isoformat(), expires),
+    )
+    conn.commit()
+
+    ingredient_ids = []
+    for ing in ingredients:
+        cur = conn.execute(
+            "INSERT INTO ingredients (name, in_cabinet) VALUES (?, ?)",
+            (ing["name"], 1 if ing["in_cabinet"] else 0),
+        )
+        ingredient_ids.append(cur.lastrowid)
+    conn.commit()
+
+    drink_ids = []
+    recipe_ids = []
+    for drink in drinks:
+        cur = conn.execute(
+            "INSERT INTO drinks (name, image_url, abv, is_favorite, recipe_type) "
+            "VALUES (?, ?, ?, ?, ?)",
+            (drink["name"], None, drink["abv"],
+             1 if drink["is_favorite"] else 0, drink["recipe_type"]),
+        )
+        drink_id = cur.lastrowid
+        drink_ids.append(drink_id)
+        # Every drink carries its associated recipe row, so the cascade delete
+        # of the recipe can be observed for the targeted drink.
+        recipe_cur = conn.execute(
+            "INSERT INTO recipes (drink_id, instructions, url) VALUES (?, ?, ?)",
+            (
+                drink_id,
+                "Shake well." if drink["recipe_type"] == "inline" else None,
+                "https://example.com/recipe" if drink["recipe_type"] == "link" else None,
+            ),
+        )
+        recipe_ids.append(recipe_cur.lastrowid)
+        for idx in drink["ingredient_indices"]:
+            conn.execute(
+                "INSERT INTO drink_ingredients (drink_id, ingredient_id) VALUES (?, ?)",
+                (drink_id, ingredient_ids[idx]),
+            )
+    conn.commit()
+
+    target_id = drink_ids[target_index]
+    target_recipe_id = recipe_ids[target_index]
+    remaining_ids = [d for i, d in enumerate(drink_ids) if i != target_index]
+
+    # Oracle: which remaining drinks belong in the public cabinet listing —
+    # exactly those whose every ingredient is in the cabinet.
+    cabinet_set = {
+        ingredient_ids[i] for i, ing in enumerate(ingredients) if ing["in_cabinet"]
+    }
+    expected_public_ids = {
+        drink_id
+        for drink, drink_id in zip(drinks, drink_ids)
+        if drink_id != target_id
+        and {ingredient_ids[idx] for idx in drink["ingredient_indices"]}.issubset(cabinet_set)
+    }
+
+    with patch.object(app_module, "get_connection", return_value=_FakeConnection(conn)):
+        client = TestClient(app)
+        headers = {"Authorization": "Bearer prop18-session-token"}
+
+        response = client.delete(f"/admin/drinks/{target_id}", headers=headers)
+        assert response.status_code == 200, (
+            f"DELETE /admin/drinks/{target_id} returned {response.status_code}: "
+            f"{response.json()!r}"
+        )
+
+        # The public detail endpoint no longer finds the drink.
+        detail = client.get(f"/drinks/{target_id}")
+        assert detail.status_code == 404, (
+            f"GET /drinks/{target_id} after deletion returned "
+            f"{detail.status_code}, expected 404"
+        )
+        assert detail.json() == {"error": "Not found"}
+
+        # The drink appears in no drink listing: neither the public cabinet
+        # listing nor the admin listing of every drink.
+        public_ids = {item["id"] for item in client.get("/drinks").json()}
+        assert target_id not in public_ids, (
+            f"Deleted drink id={target_id} still appears in GET /drinks"
+        )
+        assert public_ids == expected_public_ids, (
+            f"GET /drinks returned ids {sorted(public_ids)!r}, expected the "
+            f"cabinet-available survivors {sorted(expected_public_ids)!r}"
+        )
+
+        admin_listing = client.get("/admin/drinks", headers=headers)
+        assert admin_listing.status_code == 200
+        admin_ids = {item["id"] for item in admin_listing.json()}
+        assert admin_ids == set(remaining_ids), (
+            f"GET /admin/drinks returned ids {sorted(admin_ids)!r}, expected every "
+            f"remaining drink {sorted(remaining_ids)!r} and nothing else"
+        )
+
+    # The record itself is gone: drinks row, associated recipe row, and the
+    # drink's ingredient links are all removed (Requirement 8.4 cascade).
+    assert conn.execute(
+        "SELECT COUNT(*) FROM drinks WHERE id = ?", (target_id,)
+    ).fetchone()[0] == 0, "Deleted drink still has a drinks row"
+    assert conn.execute(
+        "SELECT COUNT(*) FROM recipes WHERE drink_id = ?", (target_id,)
+    ).fetchone()[0] == 0, "Deleted drink still has an associated recipes row"
+    assert conn.execute(
+        "SELECT COUNT(*) FROM recipes WHERE id = ?", (target_recipe_id,)
+    ).fetchone()[0] == 0, "The deleted drink's recipe row survived"
+    assert conn.execute(
+        "SELECT COUNT(*) FROM drink_ingredients WHERE drink_id = ?", (target_id,)
+    ).fetchone()[0] == 0, "Deleted drink still has ingredient links"
+
+    # Every other drink, its recipe, and its links survive the deletion.
+    assert conn.execute("SELECT COUNT(*) FROM drinks").fetchone()[0] == len(remaining_ids)
+    assert conn.execute("SELECT COUNT(*) FROM recipes").fetchone()[0] == len(remaining_ids)
+    assert conn.execute(
+        "SELECT COUNT(*) FROM drink_ingredients WHERE drink_id != ?", (target_id,)
+    ).fetchone()[0] == sum(
+        len(drink["ingredient_indices"])
+        for i, drink in enumerate(drinks) if i != target_index
+    )
+    # Ingredients are shared rows and must never be removed by a drink delete.
+    assert conn.execute("SELECT COUNT(*) FROM ingredients").fetchone()[0] == len(ingredients)
+
+    conn.close()
+
+
+# ===========================================================================
 # Unit tests: DELETE /admin/drinks/{drink_id}  (Requirements 8.4)
 # ===========================================================================
 
@@ -2964,4 +3132,343 @@ class TestAdminDeleteDrink:
         assert db.execute(
             "SELECT COUNT(*) FROM drinks WHERE id = ?", (drink_id,)
         ).fetchone()[0] == 1
+
+
+# ===========================================================================
+# Property 19: Image URL round-trip
+# ===========================================================================
+
+@settings(max_examples=100, deadline=None)
+@given(
+    name=_name_st,
+    abv=st.integers(min_value=0, max_value=1000),
+    recipe_type=st.sampled_from(["inline", "link"]),
+    instructions=_instructions_st,
+    url=_url_st,
+    image_url=_image_url_st,
+    initial_image_url=_image_url_st,
+)
+def test_property_19_image_url_round_trip(
+    name, abv, recipe_type, instructions, url, image_url, initial_image_url
+):
+    """Property 19: Image URL round-trip.
+
+    For any image URL string provided when creating or editing a drink, the
+    API returns that exact URL string in the drink's ``image_url`` field —
+    in the POST /admin/drinks response, in the PUT /admin/drinks/:id
+    response, in GET /drinks/:id, in GET /admin/drinks, and in the stored
+    database row.
+
+    # Feature: drink-menu-recipe-book, Property 19: Image URL round-trip
+    Validates: Requirements 9.2
+    """
+    # Exclude values the DictCursor shim would coerce to datetimes, so every
+    # generated string round-trips as a string.
+    assume(not _iso_like(name))
+    assume(not _iso_like(instructions))
+    assume(not _iso_like(url))
+    assume(not _iso_like(image_url))
+    assume(not _iso_like(initial_image_url))
+
+    conn = _make_db()
+    # Seed an admin plus a pre-issued session token (bcrypt login per example
+    # is too slow for Hypothesis's per-example deadline; the real session
+    # validation in _require_auth still runs against this row).
+    admin_id = conn.execute(
+        "INSERT INTO admins (username, password_hash) VALUES (?, ?)",
+        ("admin", "unused-hash"),
+    ).lastrowid
+    expires = (datetime.utcnow() + timedelta(hours=1)).isoformat()
+    conn.execute(
+        "INSERT INTO sessions (token, admin_id, created_at, expires_at) VALUES (?, ?, ?, ?)",
+        ("prop19-session-token", admin_id, datetime.utcnow().isoformat(), expires),
+    )
+    conn.execute(
+        "INSERT INTO ingredients (name, in_cabinet) VALUES (?, 1)", ("Tequila",)
+    )
+    conn.commit()
+
+    # The pre-existing drink whose image URL is replaced via PUT.
+    edited_drink_id = seed_drink(
+        conn,
+        name="Old Drink Name",
+        abv=42,
+        recipe_type="inline",
+        image_url=initial_image_url,
+        instructions="Old instructions.",
+        ingredient_names=("Tequila",),
+    )
+
+    payload = {
+        "name": name,
+        "image_url": image_url,
+        "abv": abv,
+        "recipe_type": recipe_type,
+        "ingredients": ["Tequila"],
+    }
+    if recipe_type == "inline":
+        payload["instructions"] = instructions
+    else:
+        payload["url"] = url
+
+    with patch.object(app_module, "get_connection", return_value=_FakeConnection(conn)):
+        client = TestClient(app)
+        headers = {"Authorization": "Bearer prop19-session-token"}
+
+        def assert_image_url_intact(drink_id, source):
+            """The exact provided image_url string is visible from every view."""
+            detail = client.get(f"/drinks/{drink_id}")
+            assert detail.status_code == 200, (
+                f"GET /drinks/{drink_id} returned {detail.status_code}"
+            )
+            assert detail.json()["image_url"] == image_url, (
+                f"{source}: GET /drinks/{drink_id} returned image_url="
+                f"{detail.json()['image_url']!r}, expected the exact provided "
+                f"string {image_url!r}"
+            )
+            admin_listing = client.get("/admin/drinks", headers=headers)
+            assert admin_listing.status_code == 200
+            matches = [
+                item for item in admin_listing.json() if item["id"] == drink_id
+            ]
+            assert len(matches) == 1, (
+                f"{source}: drink id={drink_id} should appear exactly once in "
+                f"GET /admin/drinks"
+            )
+            assert matches[0]["image_url"] == image_url, (
+                f"{source}: GET /admin/drinks shows image_url="
+                f"{matches[0]['image_url']!r}, expected the exact provided "
+                f"string {image_url!r}"
+            )
+            row = conn.execute(
+                "SELECT image_url FROM drinks WHERE id = ?", (drink_id,)
+            ).fetchone()
+            assert row[0] == image_url, (
+                f"{source}: stored image_url={row[0]!r}, expected {image_url!r}"
+            )
+
+        # Creation: POST /admin/drinks echoes the provided image_url back.
+        created_response = client.post("/admin/drinks", json=payload, headers=headers)
+        assert created_response.status_code == 201, (
+            f"POST /admin/drinks with payload={payload!r} returned "
+            f"{created_response.status_code}: {created_response.json()!r}"
+        )
+        created = created_response.json()
+        assert created["image_url"] == image_url, (
+            f"POST response image_url={created['image_url']!r}, expected the "
+            f"exact provided string {image_url!r}"
+        )
+        assert_image_url_intact(created["id"], "after create")
+
+        # Edit: PUT /admin/drinks/:id stores and echoes the provided
+        # image_url for an already existing drink.
+        updated_response = client.put(
+            f"/admin/drinks/{edited_drink_id}", json=payload, headers=headers
+        )
+        assert updated_response.status_code == 200, (
+            f"PUT /admin/drinks/{edited_drink_id} with payload={payload!r} "
+            f"returned {updated_response.status_code}: {updated_response.json()!r}"
+        )
+        updated = updated_response.json()
+        assert updated["image_url"] == image_url, (
+            f"PUT response image_url={updated['image_url']!r}, expected the "
+            f"exact provided string {image_url!r} (previously "
+            f"{initial_image_url!r})"
+        )
+        assert_image_url_intact(edited_drink_id, "after edit")
+    conn.close()
+
+
+# ===========================================================================
+# Property 23: Favorite flag round-trip
+# ===========================================================================
+
+@settings(max_examples=100, deadline=None)
+@given(
+    name=_name_st,
+    abv=st.integers(min_value=0, max_value=1000),
+    recipe_type=st.sampled_from(["inline", "link"]),
+    instructions=_instructions_st,
+    url=_url_st,
+    initial_is_favorite=st.booleans(),
+    updated_is_favorite=st.booleans(),
+)
+def test_property_23_favorite_flag_round_trip(
+    name, abv, recipe_type, instructions, url, initial_is_favorite, updated_is_favorite
+):
+    """Property 23: Favorite flag round-trip.
+
+    For any drink created or updated with a given favorite status through
+    POST /admin/drinks or PUT /admin/drinks/:id, the responses of GET /drinks
+    and GET /drinks/:id include an ``is_favorite`` value matching the stored
+    status, and toggling the status through an update inverts the previously
+    stored value.
+
+    # Feature: drink-menu-recipe-book, Property 23: Favorite flag round-trip
+    Validates: Requirements 12.5, 12.6
+    """
+    # Exclude values the DictCursor shim would coerce to datetimes, so every
+    # generated string round-trips as a string.
+    assume(not _iso_like(name))
+    assume(not _iso_like(instructions))
+    assume(not _iso_like(url))
+
+    conn = _make_db()
+    # Seed an admin plus a pre-issued session token (bcrypt login per example
+    # is too slow for Hypothesis's per-example deadline; the real session
+    # validation in _require_auth still runs against this row).
+    admin_id = conn.execute(
+        "INSERT INTO admins (username, password_hash) VALUES (?, ?)",
+        ("admin", "unused-hash"),
+    ).lastrowid
+    expires = (datetime.utcnow() + timedelta(hours=1)).isoformat()
+    conn.execute(
+        "INSERT INTO sessions (token, admin_id, created_at, expires_at) VALUES (?, ?, ?, ?)",
+        ("prop23-session-token", admin_id, datetime.utcnow().isoformat(), expires),
+    )
+    conn.execute(
+        "INSERT INTO ingredients (name, in_cabinet) VALUES (?, 1)", ("Tequila",)
+    )
+    conn.commit()
+
+    # The pre-existing drink whose favorite status is toggled via PUT.
+    drink_id = seed_drink(
+        conn,
+        name="Old Drink Name",
+        abv=42,
+        recipe_type="inline",
+        instructions="Old instructions.",
+        is_favorite=initial_is_favorite,
+        ingredient_names=("Tequila",),
+    )
+
+    def build_payload(flag):
+        payload = {
+            "name": name,
+            "abv": abv,
+            "recipe_type": recipe_type,
+            "ingredients": ["Tequila"],
+        }
+        if flag is not None:
+            payload["is_favorite"] = flag
+        if recipe_type == "inline":
+            payload["instructions"] = instructions
+        else:
+            payload["url"] = url
+        return payload
+
+    with patch.object(app_module, "get_connection", return_value=_FakeConnection(conn)):
+        client = TestClient(app)
+        headers = {"Authorization": "Bearer prop23-session-token"}
+
+        def assert_flag_matches(target_id, expected, source):
+            """GET /drinks, GET /drinks/:id, and the stored row all show *expected*."""
+            detail = client.get(f"/drinks/{target_id}")
+            assert detail.status_code == 200, (
+                f"{source}: GET /drinks/{target_id} returned {detail.status_code}"
+            )
+            assert detail.json()["is_favorite"] is expected, (
+                f"{source}: GET /drinks/{target_id} returned is_favorite="
+                f"{detail.json()['is_favorite']!r}, expected {expected!r}"
+            )
+            listing = client.get("/drinks")
+            assert listing.status_code == 200
+            matches = [item for item in listing.json() if item["id"] == target_id]
+            assert len(matches) == 1, (
+                f"{source}: drink id={target_id} should appear exactly once in "
+                f"GET /drinks"
+            )
+            assert matches[0]["is_favorite"] is expected, (
+                f"{source}: GET /drinks shows is_favorite="
+                f"{matches[0]['is_favorite']!r}, expected {expected!r}"
+            )
+            row = conn.execute(
+                "SELECT is_favorite FROM drinks WHERE id = ?", (target_id,)
+            ).fetchone()
+            assert bool(row[0]) is expected, (
+                f"{source}: stored is_favorite={row[0]!r}, expected {expected!r}"
+            )
+
+        # Creation round-trip: POST carries the favorite status explicitly.
+        created_response = client.post(
+            "/admin/drinks", json=build_payload(updated_is_favorite), headers=headers
+        )
+        assert created_response.status_code == 201, (
+            f"POST /admin/drinks returned {created_response.status_code}: "
+            f"{created_response.json()!r}"
+        )
+        created = created_response.json()
+        assert created["is_favorite"] is updated_is_favorite
+        assert_flag_matches(created["id"], updated_is_favorite, "after create")
+
+        # Creation default: omitting is_favorite stores and returns false.
+        default_response = client.post(
+            "/admin/drinks", json=build_payload(None), headers=headers
+        )
+        assert default_response.status_code == 201, (
+            f"POST /admin/drinks without is_favorite returned "
+            f"{default_response.status_code}: {default_response.json()!r}"
+        )
+        assert default_response.json()["is_favorite"] is False
+        assert_flag_matches(
+            default_response.json()["id"], False, "after create default"
+        )
+
+        # The pre-existing drink starts with its stored favorite status.
+        stored_before = bool(
+            conn.execute(
+                "SELECT is_favorite FROM drinks WHERE id = ?", (drink_id,)
+            ).fetchone()[0]
+        )
+        assert stored_before is initial_is_favorite
+
+        # Update round-trip: PUT carries the favorite status for an existing
+        # drink and persists it (Requirement 12.5).
+        updated_response = client.put(
+            f"/admin/drinks/{drink_id}",
+            json=build_payload(updated_is_favorite),
+            headers=headers,
+        )
+        assert updated_response.status_code == 200, (
+            f"PUT /admin/drinks/{drink_id} returned {updated_response.status_code}: "
+            f"{updated_response.json()!r}"
+        )
+        assert updated_response.json()["is_favorite"] is updated_is_favorite
+        assert_flag_matches(drink_id, updated_is_favorite, "after update")
+        stored_after_update = bool(
+            conn.execute(
+                "SELECT is_favorite FROM drinks WHERE id = ?", (drink_id,)
+            ).fetchone()[0]
+        )
+        assert (stored_after_update is stored_before) == (
+            updated_is_favorite is initial_is_favorite
+        ), "PUT must persist exactly the submitted favorite status"
+
+        # Toggle: updating with the opposite boolean inverts the stored value.
+        toggle_flag = not updated_is_favorite
+        toggle_response = client.put(
+            f"/admin/drinks/{drink_id}",
+            json=build_payload(toggle_flag),
+            headers=headers,
+        )
+        assert toggle_response.status_code == 200, (
+            f"PUT /admin/drinks/{drink_id} toggling favorite returned "
+            f"{toggle_response.status_code}: {toggle_response.json()!r}"
+        )
+        assert toggle_response.json()["is_favorite"] is toggle_flag
+        assert_flag_matches(drink_id, toggle_flag, "after toggle")
+        stored_after_toggle = bool(
+            conn.execute(
+                "SELECT is_favorite FROM drinks WHERE id = ?", (drink_id,)
+            ).fetchone()[0]
+        )
+        assert stored_after_toggle is not stored_after_update, (
+            "Toggling the favorite status through an update must invert the "
+            "previously stored value"
+        )
+
+    conn.close()
+
+
+    conn.close()
 
