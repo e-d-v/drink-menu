@@ -5,6 +5,7 @@
 # Feature: drink-menu-recipe-book, Property 12: Inline drink creation round-trip
 # Feature: drink-menu-recipe-book, Property 14: Link drink creation round-trip
 # Feature: drink-menu-recipe-book, Property 15: Admin recipe list shows all drinks
+# Feature: drink-menu-recipe-book, Property 17: Edit drink round-trip
 # Feature: drink-menu-recipe-book, Property 21: ABV storage and display transformation
 # Feature: drink-menu-recipe-book, Property 20: For any request to create or update a drink that omits drink name, alcohol percentage, recipe type, or all ingredients, the API should return a 400 response with a non-empty error message.
 """
@@ -1864,6 +1865,227 @@ class TestAdminCreateDrink:
 
 
 # ===========================================================================
+# Unit tests: PUT /admin/drinks/{drink_id}  (Requirements 8.3, 12.5, 12.6)
+# ===========================================================================
+
+class TestAdminUpdateDrink:
+    """Unit tests for PUT /admin/drinks/{drink_id}."""
+
+    def _auth_headers(self, client, db) -> dict:
+        """Seed an admin, log in, and return auth headers."""
+        seed_admin(db, username="admin", password="secret")
+        token = client.post(
+            "/auth/login", json={"username": "admin", "password": "secret"}
+        ).json()["token"]
+        return {"Authorization": f"Bearer {token}"}
+
+    def _seed(self, db):
+        return seed_ingredients(db, ("Tequila", True), ("Lime Juice", True), ("Rum", True))
+
+    def test_updates_drink_and_round_trips_via_public_detail(self, db, client):
+        """A valid payload returns 200 and GET /drinks/:id reflects the update. Requirements 8.3"""
+        self._seed(db)
+        drink_id = seed_drink(db, name="Margarita", abv=150, recipe_type="inline",
+                              image_url="https://example.com/old.jpg",
+                              instructions="Old instructions.",
+                              ingredient_names=("Tequila", "Lime Juice"))
+        headers = self._auth_headers(client, db)
+        response = client.put(
+            f"/admin/drinks/{drink_id}",
+            json={
+                "name": "New Name",
+                "image_url": "https://example.com/new.jpg",
+                "abv": 420,
+                "recipe_type": "inline",
+                "ingredients": ["Rum"],
+                "instructions": "New instructions.",
+            },
+            headers=headers,
+        )
+        assert response.status_code == 200
+        data = response.json()
+        assert data["id"] == drink_id  # the drink's id never changes
+        assert data["name"] == "New Name"
+        assert data["image_url"] == "https://example.com/new.jpg"
+        assert data["abv"] == 420
+        assert data["recipe_type"] == "inline"
+        assert data["instructions"] == "New instructions."
+        assert data["url"] is None
+        assert data["ingredients"] == ["Rum"]
+        assert data["is_favorite"] is False
+
+        detail = client.get(f"/drinks/{drink_id}").json()
+        assert detail["name"] == "New Name"
+        assert detail["abv"] == 420
+        assert detail["instructions"] == "New instructions."
+        assert detail["ingredients"] == ["Rum"]
+
+    def test_favorite_toggle_persists_and_inverts_stored_value(self, db, client):
+        """Passing is_favorite inverts the stored favorite status. Requirements 12.5, 12.6"""
+        self._seed(db)
+        drink_id = seed_drink(db, name="Margarita", is_favorite=True,
+                              ingredient_names=("Tequila",))
+        headers = self._auth_headers(client, db)
+        response = client.put(
+            f"/admin/drinks/{drink_id}",
+            json={
+                "name": "Margarita", "abv": 150, "recipe_type": "inline",
+                "ingredients": ["Tequila"], "instructions": "Shake.",
+                "is_favorite": False,
+            },
+            headers=headers,
+        )
+        assert response.status_code == 200
+        assert response.json()["is_favorite"] is False
+        row = db.execute(
+            "SELECT is_favorite FROM drinks WHERE id = ?", (drink_id,)
+        ).fetchone()
+        assert row[0] == 0
+        assert client.get(f"/drinks/{drink_id}").json()["is_favorite"] is False
+
+        again = client.put(
+            f"/admin/drinks/{drink_id}",
+            json={
+                "name": "Margarita", "abv": 150, "recipe_type": "inline",
+                "ingredients": ["Tequila"], "instructions": "Shake.",
+                "is_favorite": True,
+            },
+            headers=headers,
+        )
+        assert again.status_code == 200
+        assert again.json()["is_favorite"] is True
+
+    def test_recipe_type_switch_nulls_unused_column(self, db, client):
+        """Switching inline to link updates url and clears instructions. Requirements 8.3"""
+        self._seed(db)
+        drink_id = seed_drink(db, recipe_type="inline", instructions="Old steps.",
+                              url=None, ingredient_names=("Tequila",))
+        headers = self._auth_headers(client, db)
+        response = client.put(
+            f"/admin/drinks/{drink_id}",
+            json={
+                "name": "Mojito", "abv": 80, "recipe_type": "link",
+                "ingredients": ["Tequila"], "url": "https://example.com/mojito",
+            },
+            headers=headers,
+        )
+        assert response.status_code == 200
+        assert response.json()["recipe_type"] == "link"
+        assert response.json()["url"] == "https://example.com/mojito"
+        assert response.json()["instructions"] is None
+        recipe_row = db.execute(
+            "SELECT instructions, url FROM recipes WHERE drink_id = ?", (drink_id,)
+        ).fetchone()
+        assert recipe_row[0] is None
+        assert recipe_row[1] == "https://example.com/mojito"
+        detail = client.get(f"/drinks/{drink_id}").json()
+        assert detail["recipe_type"] == "link"
+        assert detail["url"] == "https://example.com/mojito"
+
+    def test_ingredient_links_are_fully_replaced(self, db, client):
+        """The update replaces the drink's ingredient links wholesale. Requirements 8.3"""
+        self._seed(db)
+        drink_id = seed_drink(db, ingredient_names=("Tequila", "Lime Juice"))
+        headers = self._auth_headers(client, db)
+        response = client.put(
+            f"/admin/drinks/{drink_id}",
+            json={
+                "name": "Daiquiri", "abv": 120, "recipe_type": "inline",
+                "ingredients": ["Rum"], "instructions": "Blend.",
+            },
+            headers=headers,
+        )
+        assert response.status_code == 200
+        assert response.json()["ingredients"] == ["Rum"]
+        link_rows = db.execute(
+            "SELECT ingredient_id FROM drink_ingredients WHERE drink_id = ?",
+            (drink_id,),
+        ).fetchall()
+        assert len(link_rows) == 1
+
+    def test_nonexistent_drink_returns_404(self, db, client):
+        """Updating an unknown drink id returns 404 Not found. Requirements 8.3"""
+        self._seed(db)
+        headers = self._auth_headers(client, db)
+        response = client.put(
+            "/admin/drinks/9999",
+            json={
+                "name": "Ghost", "abv": 50, "recipe_type": "inline",
+                "ingredients": ["Tequila"], "instructions": "Shake.",
+            },
+            headers=headers,
+        )
+        assert response.status_code == 404
+        assert response.json() == {"error": "Not found"}
+
+    def test_rejected_update_leaves_stored_drink_unchanged(self, db, client):
+        """A 400 update modifies no drink, recipe, or link rows. Requirements 10.2"""
+        self._seed(db)
+        drink_id = seed_drink(db, name="Margarita", abv=150, recipe_type="inline",
+                              instructions="Keep me.",
+                              ingredient_names=("Tequila", "Lime Juice"))
+        stored_drink = db.execute(
+            "SELECT name, abv, recipe_type FROM drinks WHERE id = ?", (drink_id,)
+        ).fetchone()
+        headers = self._auth_headers(client, db)
+        base = {
+            "name": "Should Not Persist", "abv": 999, "recipe_type": "inline",
+            "ingredients": ["Rum"], "instructions": "Nope.",
+        }
+        invalid_payloads = [
+            {k: v for k, v in base.items() if k != "name"},
+            {k: v for k, v in base.items() if k != "abv"},
+            {k: v for k, v in base.items() if k != "recipe_type"},
+            {k: v for k, v in base.items() if k != "ingredients"},
+            {**base, "ingredients": []},
+            {**base, "abv": 1001},
+            {k: v for k, v in base.items() if k != "instructions"},
+        ]
+        for payload in invalid_payloads:
+            response = client.put(
+                f"/admin/drinks/{drink_id}", json=payload, headers=headers
+            )
+            assert response.status_code == 400, (
+                f"PUT with payload={payload!r} returned {response.status_code}"
+            )
+            assert response.json().get("error")
+        row = db.execute(
+            "SELECT name, abv, recipe_type FROM drinks WHERE id = ?", (drink_id,)
+        ).fetchone()
+        assert tuple(row) == tuple(stored_drink)
+        link_count = db.execute(
+            "SELECT COUNT(*) FROM drink_ingredients WHERE drink_id = ?", (drink_id,)
+        ).fetchone()[0]
+        assert link_count == 2
+        assert db.execute("SELECT COUNT(*) FROM drinks").fetchone()[0] == 1
+
+    def test_malformed_json_body_returns_400(self, db, client):
+        """A non-JSON body returns 400 Invalid request. Requirements 10.2"""
+        headers = self._auth_headers(client, db)
+        response = client.put(
+            "/admin/drinks/1",
+            content="not-json",
+            headers={**headers, "Content-Type": "application/json"},
+        )
+        assert response.status_code == 400
+        assert response.json() == {"error": "Invalid request"}
+
+    def test_update_requires_authentication(self, db, client):
+        """PUT without an auth header returns 401. Requirements 4.6"""
+        self._seed(db)
+        drink_id = seed_drink(db, ingredient_names=("Tequila",))
+        response = client.put(
+            f"/admin/drinks/{drink_id}",
+            json={
+                "name": "X", "abv": 10, "recipe_type": "inline",
+                "ingredients": ["Tequila"], "instructions": "Shake.",
+            },
+        )
+        assert response.status_code == 401
+        assert response.json() == {"error": "Unauthorized"}
+
+
+# ===========================================================================
 # Shared strategies for drink creation round-trip properties
 # ===========================================================================
 
@@ -2391,10 +2613,6 @@ def test_property_21_abv_storage_and_range_validation(abv, bad_abv, name, recipe
     conn.close()
 
 
-@pytest.mark.skip(
-    reason="PUT /admin/drinks/:id validation is implemented by task 5.9; "
-           "enable this test once that endpoint enforces required fields."
-)
 @settings(max_examples=100, deadline=None)
 @given(
     ingredients=st.lists(_ingredient_st, min_size=1, max_size=6).filter(
@@ -2491,6 +2709,174 @@ def test_property_20_api_required_field_enforcement_put(
                 f"PUT /admin/drinks/{drink_id} omitting {label} modified the "
                 f"stored drink row"
             )
+
+    conn.close()
+
+
+# ===========================================================================
+# Property 17: Edit drink round-trip
+# ===========================================================================
+
+@settings(max_examples=100, deadline=None)
+@given(
+    ingredients=st.lists(_ingredient_st, min_size=1, max_size=6).filter(
+        lambda lst: len({i["name"] for i in lst}) == len(lst)
+    ),
+    name=_name_st,
+    abv=st.integers(min_value=0, max_value=1000),
+    recipe_type=st.sampled_from(["inline", "link"]),
+    instructions=_instructions_st,
+    url=_url_st,
+    is_favorite=st.booleans(),
+    image_url=_image_url_st,
+    initial_recipe_type=st.sampled_from(["inline", "link"]),
+    initial_is_favorite=st.booleans(),
+    chosen_seed=st.data(),
+)
+def test_property_17_edit_drink_round_trip(
+    ingredients, name, abv, recipe_type, instructions, url, is_favorite,
+    image_url, initial_recipe_type, initial_is_favorite, chosen_seed,
+):
+    """Property 17: Edit drink round-trip.
+
+    For any valid edit payload for an existing drink, after
+    PUT /admin/drinks/:id succeeds, GET /drinks/:id returns the updated
+    values — name, image URL, ABV, favorite status, recipe type, the
+    type-specific recipe content (instructions for inline, url for link),
+    and the fully replaced ingredient list — under the same drink id.
+
+    # Feature: drink-menu-recipe-book, Property 17: Edit drink round-trip
+    Validates: Requirements 8.3
+    """
+    # Exclude values the DictCursor shim would coerce to datetimes, so every
+    # generated string round-trips as a string.
+    assume(not _iso_like(name))
+    assume(not _iso_like(instructions))
+    assume(not _iso_like(url))
+    assume(not _iso_like(image_url))
+    assume(all(not _iso_like(ing["name"]) for ing in ingredients))
+
+    num_ingredients = len(ingredients)
+    chosen_indices = chosen_seed.draw(
+        st.lists(
+            st.integers(min_value=0, max_value=num_ingredients - 1),
+            min_size=1,
+            max_size=min(4, num_ingredients),
+            unique=True,
+        )
+    )
+    # Reference each chosen ingredient by id or by name, arbitrarily.
+    use_id = chosen_seed.draw(st.lists(st.booleans(), min_size=len(chosen_indices),
+                                        max_size=len(chosen_indices)))
+
+    conn = _make_db()
+    # Seed an admin plus a pre-issued session token (bcrypt login per example
+    # is too slow for Hypothesis's per-example deadline; the real session
+    # validation in _require_auth still runs against this row).
+    admin_id = conn.execute(
+        "INSERT INTO admins (username, password_hash) VALUES (?, ?)",
+        ("admin", "unused-hash"),
+    ).lastrowid
+    expires = (datetime.utcnow() + timedelta(hours=1)).isoformat()
+    conn.execute(
+        "INSERT INTO sessions (token, admin_id, created_at, expires_at) VALUES (?, ?, ?, ?)",
+        ("prop17-session-token", admin_id, datetime.utcnow().isoformat(), expires),
+    )
+    conn.commit()
+
+    ingredient_ids = []
+    for ing in ingredients:
+        cur = conn.execute(
+            "INSERT INTO ingredients (name, in_cabinet) VALUES (?, ?)",
+            (ing["name"], 1 if ing["in_cabinet"] else 0),
+        )
+        ingredient_ids.append(cur.lastrowid)
+    conn.commit()
+
+    # The pre-existing drink under edit. Its initial recipe type and favorite
+    # status are randomized so edits exercise both type switches and favorite
+    # toggles, on top of plain field updates.
+    drink_id = seed_drink(
+        conn,
+        name="Old Drink Name",
+        abv=42,
+        recipe_type=initial_recipe_type,
+        image_url="https://example.com/old.jpg",
+        instructions="Old instructions." if initial_recipe_type == "inline" else None,
+        url="https://example.com/old-recipe" if initial_recipe_type == "link" else None,
+        is_favorite=initial_is_favorite,
+        ingredient_names=(ingredients[0]["name"],),
+    )
+
+    payload = {
+        "name": name,
+        "image_url": image_url,
+        "abv": abv,
+        "recipe_type": recipe_type,
+        "is_favorite": is_favorite,
+        "ingredients": [
+            ingredient_ids[idx] if as_id else ingredients[idx]["name"]
+            for idx, as_id in zip(chosen_indices, use_id)
+        ],
+    }
+    if recipe_type == "inline":
+        payload["instructions"] = instructions
+    else:
+        payload["url"] = url
+    expected_names = sorted(ingredients[idx]["name"] for idx in chosen_indices)
+
+    with patch.object(app_module, "get_connection", return_value=_FakeConnection(conn)):
+        client = TestClient(app)
+        headers = {"Authorization": "Bearer prop17-session-token"}
+
+        response = client.put(f"/admin/drinks/{drink_id}", json=payload, headers=headers)
+        assert response.status_code == 200, (
+            f"PUT /admin/drinks/{drink_id} with payload={payload!r} returned "
+            f"{response.status_code}: {response.json()!r}"
+        )
+        updated = response.json()
+        assert updated["id"] == drink_id, "The drink's id must never change on update"
+        assert updated["name"] == name
+        assert updated["image_url"] == image_url
+        assert updated["abv"] == abv
+        assert updated["recipe_type"] == recipe_type
+        assert updated["is_favorite"] is is_favorite
+        assert sorted(updated["ingredients"]) == expected_names
+        if recipe_type == "inline":
+            assert updated["instructions"] == instructions
+            assert updated["url"] is None
+        else:
+            assert updated["url"] == url
+            assert updated["instructions"] is None
+
+        # Round-trip through the public detail endpoint.
+        detail_response = client.get(f"/drinks/{drink_id}")
+        assert detail_response.status_code == 200, (
+            f"GET /drinks/{drink_id} returned {detail_response.status_code}"
+        )
+        detail = detail_response.json()
+        assert detail["id"] == drink_id
+        assert detail["name"] == name
+        assert detail["image_url"] == image_url
+        assert detail["abv"] == abv
+        assert detail["recipe_type"] == recipe_type
+        assert detail["is_favorite"] is is_favorite
+        assert sorted(detail["ingredients"]) == expected_names
+        if recipe_type == "inline":
+            assert detail["instructions"] == instructions
+            assert detail["url"] is None
+        else:
+            assert detail["url"] == url
+            assert detail["instructions"] is None
+
+        # The update fully replaced the ingredient links in storage.
+        link_rows = conn.execute(
+            "SELECT ingredient_id FROM drink_ingredients WHERE drink_id = ?",
+            (drink_id,),
+        ).fetchall()
+        assert sorted(row[0] for row in link_rows) == sorted(
+            ingredient_ids[idx] for idx in chosen_indices
+        )
 
     conn.close()
 

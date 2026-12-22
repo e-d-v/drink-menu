@@ -121,11 +121,11 @@ Implement the drink menu and recipe book web application incrementally: database
     - **Property 21: ABV storage and display transformation**
     - **Validates: Requirements 10.3, 10.4**
 
-  - [ ] 5.9 Implement `PUT /admin/drinks/:id` — update drink and recipe
+  - [x] 5.9 Implement `PUT /admin/drinks/:id` — update drink and recipe
     - Same validation as POST; accept and persist `is_favorite` toggles; return 404 if drink not found
     - _Requirements: 8.3, 12.5, 12.6_
 
-  - [ ]* 5.10 Write property test for edit drink round-trip
+  - [x] 5.10 Write property test for edit drink round-trip
     - **Property 17: Edit drink round-trip**
     - **Validates: Requirements 8.3**
 
@@ -247,7 +247,7 @@ Implement the drink menu and recipe book web application incrementally: database
     - Show inline error if duplicate ingredient name returned (409)
     - _Requirements: 5.1, 5.2, 5.3, 5.4_
 
-  - [ ]* 10.3 Write property test for ingredient list renders with cabinet status
+  - [ ] 10.3 Write property test for ingredient list renders with cabinet status
     - **Property 9: Ingredient list renders with cabinet status**
     - **Validates: Requirements 5.1**
 

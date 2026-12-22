@@ -539,6 +539,124 @@ def _resolve_ingredient_ids(cursor, ingredients) -> list[int] | None:
     return resolved
 
 
+def _parse_drink_payload(body) -> tuple[dict | None, JSONResponse | None]:
+    """Validate a create/update drink payload.
+
+    Returns (parsed, None) on success, where *parsed* carries the normalized
+    fields (name, image_url, abv, recipe_type, is_favorite, instructions, url),
+    or (None, error_response) describing the first validation failure. Shared
+    by POST /admin/drinks and PUT /admin/drinks/:id so both endpoints enforce
+    identical rules (Requirements 10.1, 10.2, 10.4).
+    """
+    # --- name -------------------------------------------------------------
+    name = body.get("name")
+    if not isinstance(name, str) or not name.strip():
+        return None, JSONResponse(status_code=400, content={"error": "name is required"})
+    name = name.strip()
+    if len(name) > 255:
+        return None, JSONResponse(
+            status_code=400,
+            content={"error": "name must be at most 255 characters"},
+        )
+
+    # --- image_url (optional) ----------------------------------------------
+    image_url = body.get("image_url")
+    if image_url is not None and not isinstance(image_url, str):
+        return None, JSONResponse(
+            status_code=400, content={"error": "image_url must be a string"}
+        )
+    if image_url is not None and len(image_url) > 2048:
+        return None, JSONResponse(
+            status_code=400,
+            content={"error": "image_url must be at most 2048 characters"},
+        )
+
+    # --- abv ----------------------------------------------------------------
+    abv = body.get("abv")
+    if abv is None or isinstance(abv, bool) or not isinstance(abv, (int, float)):
+        return None, JSONResponse(status_code=400, content={"error": "abv is required"})
+    if isinstance(abv, float):
+        if not abv.is_integer():
+            return None, JSONResponse(
+                status_code=400, content={"error": "abv must be an integer"}
+            )
+        abv = int(abv)
+    if abv < 0 or abv > 1000:
+        return None, JSONResponse(
+            status_code=400, content={"error": "abv must be between 0 and 1000"}
+        )
+
+    # --- recipe_type ---------------------------------------------------------
+    recipe_type = body.get("recipe_type")
+    if recipe_type not in ("inline", "link"):
+        return None, JSONResponse(
+            status_code=400,
+            content={"error": "recipe_type must be 'inline' or 'link'"},
+        )
+
+    # --- is_favorite (optional) ----------------------------------------------
+    is_favorite = body.get("is_favorite", False)
+    if not isinstance(is_favorite, bool):
+        return None, JSONResponse(
+            status_code=400, content={"error": "is_favorite must be a boolean"}
+        )
+
+    # --- type-specific recipe content -----------------------------------------
+    instructions = None
+    url = None
+    if recipe_type == "inline":
+        instructions = body.get("instructions")
+        if not isinstance(instructions, str) or not instructions.strip():
+            return None, JSONResponse(
+                status_code=400, content={"error": "instructions is required"}
+            )
+    else:
+        url = body.get("url")
+        if not isinstance(url, str) or not url.strip():
+            return None, JSONResponse(status_code=400, content={"error": "url is required"})
+        url = url.strip()
+        if len(url) > 2048:
+            return None, JSONResponse(
+                status_code=400,
+                content={"error": "url must be at most 2048 characters"},
+            )
+
+    return (
+        {
+            "name": name,
+            "image_url": image_url,
+            "abv": abv,
+            "recipe_type": recipe_type,
+            "is_favorite": is_favorite,
+            "instructions": instructions,
+            "url": url,
+        },
+        None,
+    )
+
+
+async def _read_json_body(request: Request):
+    """Return (body_dict, None) or (None, 400 Invalid request response)."""
+    try:
+        body = await request.json()
+        if not isinstance(body, dict):
+            return None, JSONResponse(
+                status_code=400, content={"error": "Invalid request"}
+            )
+    except Exception:
+        return None, JSONResponse(status_code=400, content={"error": "Invalid request"})
+    return body, None
+
+
+def _ingredient_names_for_ids(cursor, ingredient_ids) -> list[str]:
+    """Return the ingredient names for *ingredient_ids*, in the same order."""
+    names = []
+    for ingredient_id in ingredient_ids:
+        cursor.execute("SELECT name FROM ingredients WHERE id = %s", (ingredient_id,))
+        names.append(cursor.fetchone()["name"])
+    return names
+
+
 @app.post("/admin/drinks")
 async def admin_create_drink(request: Request):
     """Create a drink together with its inline or link recipe.
@@ -567,75 +685,13 @@ async def admin_create_drink(request: Request):
     if err:
         return err
 
-    try:
-        body = await request.json()
-        if not isinstance(body, dict):
-            return JSONResponse(status_code=400, content={"error": "Invalid request"})
-    except Exception:
-        return JSONResponse(status_code=400, content={"error": "Invalid request"})
+    body, bad_request = await _read_json_body(request)
+    if bad_request:
+        return bad_request
 
-    # --- name -------------------------------------------------------------
-    name = body.get("name")
-    if not isinstance(name, str) or not name.strip():
-        return JSONResponse(status_code=400, content={"error": "name is required"})
-    name = name.strip()
-    if len(name) > 255:
-        return JSONResponse(
-            status_code=400,
-            content={"error": "name must be at most 255 characters"},
-        )
-
-    # --- image_url (optional) ----------------------------------------------
-    image_url = body.get("image_url")
-    if image_url is not None and not isinstance(image_url, str):
-        return JSONResponse(status_code=400, content={"error": "image_url must be a string"})
-    if image_url is not None and len(image_url) > 2048:
-        return JSONResponse(
-            status_code=400,
-            content={"error": "image_url must be at most 2048 characters"},
-        )
-
-    # --- abv ----------------------------------------------------------------
-    abv = body.get("abv")
-    if abv is None or isinstance(abv, bool) or not isinstance(abv, (int, float)):
-        return JSONResponse(status_code=400, content={"error": "abv is required"})
-    if isinstance(abv, float):
-        if not abv.is_integer():
-            return JSONResponse(status_code=400, content={"error": "abv must be an integer"})
-        abv = int(abv)
-    if abv < 0 or abv > 1000:
-        return JSONResponse(status_code=400, content={"error": "abv must be between 0 and 1000"})
-
-    # --- recipe_type ---------------------------------------------------------
-    recipe_type = body.get("recipe_type")
-    if recipe_type not in ("inline", "link"):
-        return JSONResponse(
-            status_code=400,
-            content={"error": "recipe_type must be 'inline' or 'link'"},
-        )
-
-    # --- is_favorite (optional) ----------------------------------------------
-    is_favorite = body.get("is_favorite", False)
-    if not isinstance(is_favorite, bool):
-        return JSONResponse(status_code=400, content={"error": "is_favorite must be a boolean"})
-
-    # --- type-specific recipe content -----------------------------------------
-    instructions = None
-    url = None
-    if recipe_type == "inline":
-        instructions = body.get("instructions")
-        if not isinstance(instructions, str) or not instructions.strip():
-            return JSONResponse(status_code=400, content={"error": "instructions is required"})
-    else:
-        url = body.get("url")
-        if not isinstance(url, str) or not url.strip():
-            return JSONResponse(status_code=400, content={"error": "url is required"})
-        url = url.strip()
-        if len(url) > 2048:
-            return JSONResponse(
-                status_code=400,
-                content={"error": "url must be at most 2048 characters"},
-            )
+    parsed, validation_error = _parse_drink_payload(body)
+    if validation_error:
+        return validation_error
 
     conn = get_connection()
     try:
@@ -644,6 +700,7 @@ async def admin_create_drink(request: Request):
         # --- ingredients (required, at least one, must all resolve) ---------
         ingredient_ids = _resolve_ingredient_ids(cursor, body.get("ingredients"))
         if not ingredient_ids:
+            cursor.close()
             return JSONResponse(
                 status_code=400,
                 content={"error": "at least one valid ingredient is required"},
@@ -655,7 +712,13 @@ async def admin_create_drink(request: Request):
             INSERT INTO drinks (name, image_url, abv, is_favorite, recipe_type)
             VALUES (%s, %s, %s, %s, %s)
             """,
-            (name, image_url, abv, is_favorite, recipe_type),
+            (
+                parsed["name"],
+                parsed["image_url"],
+                parsed["abv"],
+                parsed["is_favorite"],
+                parsed["recipe_type"],
+            ),
         )
         drink_id = cursor.lastrowid
 
@@ -675,16 +738,11 @@ async def admin_create_drink(request: Request):
             INSERT INTO recipes (drink_id, instructions, url)
             VALUES (%s, %s, %s)
             """,
-            (drink_id, instructions, url),
+            (drink_id, parsed["instructions"], parsed["url"]),
         )
 
         # --- gather resolved ingredient names for the response ---------------------
-        ingredient_names = []
-        for ingredient_id in ingredient_ids:
-            cursor.execute(
-                "SELECT name FROM ingredients WHERE id = %s", (ingredient_id,)
-            )
-            ingredient_names.append(cursor.fetchone()["name"])
+        ingredient_names = _ingredient_names_for_ids(cursor, ingredient_ids)
 
         conn.commit()
         cursor.close()
@@ -695,28 +753,148 @@ async def admin_create_drink(request: Request):
         status_code=201,
         content={
             "id": drink_id,
-            "name": name,
-            "image_url": image_url,
-            "abv": abv,
-            "is_favorite": is_favorite,
-            "recipe_type": recipe_type,
+            "name": parsed["name"],
+            "image_url": parsed["image_url"],
+            "abv": parsed["abv"],
+            "is_favorite": parsed["is_favorite"],
+            "recipe_type": parsed["recipe_type"],
             "ingredients": ingredient_names,
-            "instructions": instructions,
-            "url": url,
+            "instructions": parsed["instructions"],
+            "url": parsed["url"],
         },
     )
 
 @app.put("/admin/drinks/{drink_id}")
 async def admin_update_drink(drink_id: int, request: Request):
-    """Update drink + recipe, accepting and persisting ``is_favorite``.
+    """Update an existing drink together with its recipe.
 
-    Requirements: 8.3, 12.5, 12.6
+    Accepts the same JSON body as POST /admin/drinks and enforces the same
+    validation rules (name required; image_url optional; abv integer 0-1000;
+    recipe_type 'inline' or 'link'; optional boolean is_favorite; a non-empty
+    ingredients list whose entries all resolve to known ingredients; inline
+    recipes require instructions, link recipes require a url).
+
+    On success the drinks row is updated, the drink's ingredient links are
+    fully replaced, and the recipes row is updated so the recipe type may
+    switch between inline and link (the unused column is set to NULL). The
+    drink's id never changes.
+
+    Returns 200 with the updated drink JSON (including ``is_favorite``),
+    404 when the drink id does not exist, and 400 with a descriptive error
+    for missing/invalid fields.
+
+    Requirements: 8.3, 12.5, 12.6, 10.1, 10.2, 10.4
     """
     err = _require_auth(request)
     if err:
         return err
-    # TODO: implement in task 5.9; the response must include is_favorite
-    return JSONResponse(status_code=501, content={"error": "Not implemented"})
+
+    body, bad_request = await _read_json_body(request)
+    if bad_request:
+        return bad_request
+
+    parsed, validation_error = _parse_drink_payload(body)
+    if validation_error:
+        return validation_error
+
+    conn = get_connection()
+    try:
+        cursor = conn.cursor(dictionary=True)
+
+        # --- the drink must exist --------------------------------------------
+        cursor.execute("SELECT id FROM drinks WHERE id = %s", (drink_id,))
+        if cursor.fetchone() is None:
+            cursor.close()
+            return JSONResponse(status_code=404, content={"error": "Not found"})
+
+        # --- ingredients (required, at least one, must all resolve) ---------
+        ingredient_ids = _resolve_ingredient_ids(cursor, body.get("ingredients"))
+        if not ingredient_ids:
+            cursor.close()
+            return JSONResponse(
+                status_code=400,
+                content={"error": "at least one valid ingredient is required"},
+            )
+
+        # --- update the drink row ----------------------------------------------
+        cursor.execute(
+            """
+            UPDATE drinks
+            SET name = %s, image_url = %s, abv = %s,
+                is_favorite = %s, recipe_type = %s
+            WHERE id = %s
+            """,
+            (
+                parsed["name"],
+                parsed["image_url"],
+                parsed["abv"],
+                parsed["is_favorite"],
+                parsed["recipe_type"],
+                drink_id,
+            ),
+        )
+
+        # --- fully replace the ingredient links ----------------------------------
+        cursor.execute(
+            "DELETE FROM drink_ingredients WHERE drink_id = %s",
+            (drink_id,),
+        )
+        for ingredient_id in ingredient_ids:
+            cursor.execute(
+                """
+                INSERT INTO drink_ingredients (drink_id, ingredient_id)
+                VALUES (%s, %s)
+                """,
+                (drink_id, ingredient_id),
+            )
+
+        # --- upsert the recipe row ----------------------------------------------
+        # Both columns are written so a type switch inline <-> link leaves the
+        # unused column NULL instead of stale data.
+        cursor.execute(
+            "SELECT drink_id FROM recipes WHERE drink_id = %s",
+            (drink_id,),
+        )
+        if cursor.fetchone() is None:
+            cursor.execute(
+                """
+                INSERT INTO recipes (drink_id, instructions, url)
+                VALUES (%s, %s, %s)
+                """,
+                (drink_id, parsed["instructions"], parsed["url"]),
+            )
+        else:
+            cursor.execute(
+                """
+                UPDATE recipes
+                SET instructions = %s, url = %s
+                WHERE drink_id = %s
+                """,
+                (parsed["instructions"], parsed["url"], drink_id),
+            )
+
+        # --- gather resolved ingredient names for the response ---------------------
+        ingredient_names = _ingredient_names_for_ids(cursor, ingredient_ids)
+
+        conn.commit()
+        cursor.close()
+    finally:
+        conn.close()
+
+    return JSONResponse(
+        status_code=200,
+        content={
+            "id": drink_id,
+            "name": parsed["name"],
+            "image_url": parsed["image_url"],
+            "abv": parsed["abv"],
+            "is_favorite": parsed["is_favorite"],
+            "recipe_type": parsed["recipe_type"],
+            "ingredients": ingredient_names,
+            "instructions": parsed["instructions"],
+            "url": parsed["url"],
+        },
+    )
 
 @app.delete("/admin/drinks/{drink_id}")
 async def admin_delete_drink(drink_id: int, request: Request):
@@ -724,5 +902,5 @@ async def admin_delete_drink(drink_id: int, request: Request):
     err = _require_auth(request)
     if err:
         return err
-    # TODO: implement in task 5.10
+    # TODO: implement in task 5.11
     return JSONResponse(status_code=501, content={"error": "Not implemented"})

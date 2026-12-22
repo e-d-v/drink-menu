@@ -22,11 +22,15 @@
     },
     "5.7 Write property test for API required field enforcement": {
       "status": "passed",
-      "lastRunTimestamp": 1797903963573
+      "lastRunTimestamp": 1797955065898
     },
     "5.8 Write property test for ABV storage and range validation": {
       "status": "passed",
       "lastRunTimestamp": 1797954367249
+    },
+    "5.10 Write property test for edit drink round-trip": {
+      "status": "passed",
+      "lastRunTimestamp": 1797957206909
     }
   },
   "executionHistory": {
@@ -203,6 +207,30 @@
         "executionId": "cd3522c3-5ccf-4f7e-aa31-4a8bd05b3d65",
         "chatSessionId": "sess_6517b1a0-4edb-426d-bcb0-2ea99c63b0ba",
         "timestamp": 1797954374025
+      }
+    ],
+    "5.9 Implement `PUT /admin/drinks/:id` — update drink and recipe": [
+      {
+        "executionId": "08637ef4-a06b-4f81-88c7-693897a6bcb5",
+        "chatSessionId": "sess_734192f7-04aa-49b1-8308-e6483f6af26c",
+        "timestamp": 1797954937224
+      },
+      {
+        "executionId": "08637ef4-a06b-4f81-88c7-693897a6bcb5",
+        "chatSessionId": "sess_734192f7-04aa-49b1-8308-e6483f6af26c",
+        "timestamp": 1797955078128
+      }
+    ],
+    "5.10 Write property test for edit drink round-trip": [
+      {
+        "executionId": "e0487ff8-4eff-47d6-97b9-9127fd29a039",
+        "chatSessionId": "sess_83993946-5ef8-4f85-9a07-f025615f65f1",
+        "timestamp": 1797957127699
+      },
+      {
+        "executionId": "e0487ff8-4eff-47d6-97b9-9127fd29a039",
+        "chatSessionId": "sess_83993946-5ef8-4f85-9a07-f025615f65f1",
+        "timestamp": 1797957213544
       }
     ]
   }
