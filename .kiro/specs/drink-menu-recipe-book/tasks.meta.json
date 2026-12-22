@@ -128,6 +128,18 @@
         "chatSessionId": "sess_f514de7c-c98f-456a-a3dd-522af8e86cfc",
         "timestamp": 1797895801808
       }
+    ],
+    "5.4 Implement `POST /admin/drinks` — create drink with inline or link recipe": [
+      {
+        "executionId": "33c51063-0371-418d-bffe-4e805313de2b",
+        "chatSessionId": "sess_8bd40552-f74d-4f61-9c6e-bd85e5a02ca6",
+        "timestamp": 1797896690500
+      },
+      {
+        "executionId": "33c51063-0371-418d-bffe-4e805313de2b",
+        "chatSessionId": "sess_8bd40552-f74d-4f61-9c6e-bd85e5a02ca6",
+        "timestamp": 1797896833517
+      }
     ]
   }
 }

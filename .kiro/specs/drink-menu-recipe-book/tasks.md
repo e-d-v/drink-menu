@@ -99,7 +99,7 @@ Implement the drink menu and recipe book web application incrementally: database
     - Include `is_favorite` in the JSON of `GET /drinks`, `GET /drinks/:id`, `GET /admin/drinks`, and the admin create/update responses
     - _Requirements: 12.5, 12.6_
 
-  - [ ] 5.4 Implement `POST /admin/drinks` — create drink with inline or link recipe
+  - [x] 5.4 Implement `POST /admin/drinks` — create drink with inline or link recipe
     - Validate required fields: name, abv (0–1000), recipe_type, at least one ingredient
     - Accept and persist the `is_favorite` flag (default false when omitted)
     - Return 400 with descriptive error on missing/invalid fields

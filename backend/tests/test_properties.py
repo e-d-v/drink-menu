@@ -1463,3 +1463,398 @@ def test_property_15_admin_recipe_list_shows_all_drinks(ingredients, drinks_seed
             assert item["is_favorite"] is drink["is_favorite"]
 
     conn.close()
+
+
+# ===========================================================================
+# Unit tests: POST /admin/drinks  (Requirements 6.2, 7.2, 10.1, 10.2, 10.4, 12.6)
+# ===========================================================================
+
+class TestAdminCreateDrink:
+    """Unit tests for POST /admin/drinks."""
+
+    def _auth_headers(self, client, db) -> dict:
+        """Seed an admin, log in, and return auth headers."""
+        seed_admin(db, username="admin", password="secret")
+        token = client.post(
+            "/auth/login", json={"username": "admin", "password": "secret"}
+        ).json()["token"]
+        return {"Authorization": f"Bearer {token}"}
+
+    def _seed(self, db):
+        return seed_ingredients(db, ("Tequila", True), ("Lime Juice", True))
+
+    def test_creates_inline_drink_and_returns_201(self, db, client):
+        """A valid inline payload returns 201 with the created drink JSON. Requirements 6.2"""
+        self._seed(db)
+        headers = self._auth_headers(client, db)
+        response = client.post(
+            "/admin/drinks",
+            json={
+                "name": "Margarita",
+                "image_url": "https://example.com/m.jpg",
+                "abv": 150,
+                "recipe_type": "inline",
+                "ingredients": ["Tequila", "Lime Juice"],
+                "instructions": "Shake well.\nServe cold.",
+            },
+            headers=headers,
+        )
+        assert response.status_code == 201
+        data = response.json()
+        assert data["name"] == "Margarita"
+        assert data["image_url"] == "https://example.com/m.jpg"
+        assert data["abv"] == 150
+        assert data["recipe_type"] == "inline"
+        assert data["instructions"] == "Shake well.\nServe cold."
+        assert sorted(data["ingredients"]) == ["Lime Juice", "Tequila"]
+        assert data["is_favorite"] is False
+
+    def test_creates_link_drink_and_returns_201(self, db, client):
+        """A valid link payload returns 201 with the created drink JSON. Requirements 7.2"""
+        self._seed(db)
+        headers = self._auth_headers(client, db)
+        response = client.post(
+            "/admin/drinks",
+            json={
+                "name": "Mojito",
+                "abv": 80,
+                "recipe_type": "link",
+                "ingredients": [{"name": "Tequila"}],
+                "url": "https://example.com/mojito",
+            },
+            headers=headers,
+        )
+        assert response.status_code == 201
+        data = response.json()
+        assert data["recipe_type"] == "link"
+        assert data["url"] == "https://example.com/mojito"
+        assert data["instructions"] is None
+        assert data["ingredients"] == ["Tequila"]
+
+    def test_created_drink_is_persisted_with_recipe_and_links(self, db, client):
+        """Drink, recipe, and ingredient-link rows are stored. Requirements 6.2, 10.1"""
+        self._seed(db)
+        headers = self._auth_headers(client, db)
+        client.post(
+            "/admin/drinks",
+            json={
+                "name": "Margarita", "abv": 150, "recipe_type": "inline",
+                "ingredients": ["Tequila"], "instructions": "Shake.",
+            },
+            headers=headers,
+        )
+        drink_row = db.execute(
+            "SELECT id, abv, recipe_type FROM drinks WHERE name = ?", ("Margarita",)
+        ).fetchone()
+        assert drink_row is not None
+        assert drink_row[1] == 150
+        assert drink_row[2] == "inline"
+        recipe_row = db.execute(
+            "SELECT instructions, url FROM recipes WHERE drink_id = ?", (drink_row[0],)
+        ).fetchone()
+        assert recipe_row is not None
+        assert recipe_row[0] == "Shake."
+        assert recipe_row[1] is None
+        link_count = db.execute(
+            "SELECT COUNT(*) FROM drink_ingredients WHERE drink_id = ?", (drink_row[0],)
+        ).fetchone()[0]
+        assert link_count == 1
+
+    def test_created_drink_visible_via_public_detail_endpoint(self, db, client):
+        """A created drink can be fetched back via GET /drinks/:id. Requirements 6.2"""
+        self._seed(db)
+        headers = self._auth_headers(client, db)
+        created = client.post(
+            "/admin/drinks",
+            json={
+                "name": "Margarita", "abv": 150, "recipe_type": "inline",
+                "ingredients": ["Tequila", "Lime Juice"],
+                "instructions": "Shake.",
+            },
+            headers=headers,
+        ).json()
+        detail = client.get(f"/drinks/{created['id']}").json()
+        assert detail["name"] == "Margarita"
+        assert detail["instructions"] == "Shake."
+        assert sorted(detail["ingredients"]) == ["Lime Juice", "Tequila"]
+
+    def test_is_favorite_true_is_persisted_and_returned(self, db, client):
+        """Passing is_favorite: true stores and returns true. Requirements 12.6"""
+        self._seed(db)
+        headers = self._auth_headers(client, db)
+        response = client.post(
+            "/admin/drinks",
+            json={
+                "name": "Margarita", "abv": 150, "recipe_type": "inline",
+                "ingredients": ["Tequila"], "instructions": "Shake.",
+                "is_favorite": True,
+            },
+            headers=headers,
+        )
+        assert response.status_code == 201
+        assert response.json()["is_favorite"] is True
+        row = db.execute(
+            "SELECT is_favorite FROM drinks WHERE name = ?", ("Margarita",)
+        ).fetchone()
+        assert row[0] == 1
+
+    def test_is_favorite_defaults_to_false_when_omitted(self, db, client):
+        """Omitting is_favorite defaults to false in response and storage. Requirements 12.6"""
+        self._seed(db)
+        headers = self._auth_headers(client, db)
+        response = client.post(
+            "/admin/drinks",
+            json={
+                "name": "Margarita", "abv": 150, "recipe_type": "inline",
+                "ingredients": ["Tequila"], "instructions": "Shake.",
+            },
+            headers=headers,
+        )
+        assert response.status_code == 201
+        assert response.json()["is_favorite"] is False
+        row = db.execute(
+            "SELECT is_favorite FROM drinks WHERE name = ?", ("Margarita",)
+        ).fetchone()
+        assert row[0] == 0
+
+    # --- validation errors ---------------------------------------------------
+
+    def test_missing_name_returns_400(self, db, client):
+        """Omitting name returns 400 with a descriptive error. Requirements 10.1, 10.2"""
+        self._seed(db)
+        headers = self._auth_headers(client, db)
+        response = client.post(
+            "/admin/drinks",
+            json={
+                "abv": 150, "recipe_type": "inline",
+                "ingredients": ["Tequila"], "instructions": "Shake.",
+            },
+            headers=headers,
+        )
+        assert response.status_code == 400
+        assert response.json() == {"error": "name is required"}
+
+    def test_missing_abv_returns_400(self, db, client):
+        """Omitting abv returns 400 with a descriptive error. Requirements 10.1, 10.2"""
+        self._seed(db)
+        headers = self._auth_headers(client, db)
+        response = client.post(
+            "/admin/drinks",
+            json={
+                "name": "Margarita", "recipe_type": "inline",
+                "ingredients": ["Tequila"], "instructions": "Shake.",
+            },
+            headers=headers,
+        )
+        assert response.status_code == 400
+        assert response.json() == {"error": "abv is required"}
+
+    @pytest.mark.parametrize("abv", [-1, 1001, 5000])
+    def test_abv_out_of_range_returns_400(self, db, client, abv):
+        """ABV outside 0-1000 returns 400. Requirements 10.4"""
+        self._seed(db)
+        headers = self._auth_headers(client, db)
+        response = client.post(
+            "/admin/drinks",
+            json={
+                "name": "Margarita", "abv": abv, "recipe_type": "inline",
+                "ingredients": ["Tequila"], "instructions": "Shake.",
+            },
+            headers=headers,
+        )
+        assert response.status_code == 400
+        assert response.json() == {"error": "abv must be between 0 and 1000"}
+
+    def test_abv_boundary_values_are_accepted(self, db, client):
+        """ABV of exactly 0 and 1000 is accepted. Requirements 10.4"""
+        self._seed(db)
+        headers = self._auth_headers(client, db)
+        for abv in (0, 1000):
+            response = client.post(
+                "/admin/drinks",
+                json={
+                    "name": f"Drink {abv}", "abv": abv, "recipe_type": "inline",
+                    "ingredients": ["Tequila"], "instructions": "Shake.",
+                },
+                headers=headers,
+            )
+            assert response.status_code == 201
+            assert response.json()["abv"] == abv
+
+    def test_missing_recipe_type_returns_400(self, db, client):
+        """Omitting recipe_type returns 400. Requirements 10.1, 10.2"""
+        self._seed(db)
+        headers = self._auth_headers(client, db)
+        response = client.post(
+            "/admin/drinks",
+            json={
+                "name": "Margarita", "abv": 150,
+                "ingredients": ["Tequila"], "instructions": "Shake.",
+            },
+            headers=headers,
+        )
+        assert response.status_code == 400
+        assert response.json() == {"error": "recipe_type must be 'inline' or 'link'"}
+
+    def test_invalid_recipe_type_returns_400(self, db, client):
+        """A recipe_type outside the enum returns 400. Requirements 10.2"""
+        self._seed(db)
+        headers = self._auth_headers(client, db)
+        response = client.post(
+            "/admin/drinks",
+            json={
+                "name": "Margarita", "abv": 150, "recipe_type": "video",
+                "ingredients": ["Tequila"], "instructions": "Shake.",
+            },
+            headers=headers,
+        )
+        assert response.status_code == 400
+        assert response.json() == {"error": "recipe_type must be 'inline' or 'link'"}
+
+    def test_missing_ingredients_returns_400(self, db, client):
+        """Omitting the ingredients list returns 400. Requirements 10.1, 10.2"""
+        self._seed(db)
+        headers = self._auth_headers(client, db)
+        response = client.post(
+            "/admin/drinks",
+            json={
+                "name": "Margarita", "abv": 150, "recipe_type": "inline",
+                "instructions": "Shake.",
+            },
+            headers=headers,
+        )
+        assert response.status_code == 400
+        assert response.json() == {"error": "at least one valid ingredient is required"}
+
+    def test_empty_ingredients_list_returns_400(self, db, client):
+        """An empty ingredients list returns 400. Requirements 10.1"""
+        self._seed(db)
+        headers = self._auth_headers(client, db)
+        response = client.post(
+            "/admin/drinks",
+            json={
+                "name": "Margarita", "abv": 150, "recipe_type": "inline",
+                "ingredients": [], "instructions": "Shake.",
+            },
+            headers=headers,
+        )
+        assert response.status_code == 400
+        assert response.json() == {"error": "at least one valid ingredient is required"}
+
+    def test_unknown_ingredient_name_returns_400(self, db, client):
+        """An ingredient name that does not exist returns 400. Requirements 10.2"""
+        self._seed(db)
+        headers = self._auth_headers(client, db)
+        response = client.post(
+            "/admin/drinks",
+            json={
+                "name": "Margarita", "abv": 150, "recipe_type": "inline",
+                "ingredients": ["Tequila", "Nonexistent"], "instructions": "Shake.",
+            },
+            headers=headers,
+        )
+        assert response.status_code == 400
+        assert response.json() == {"error": "at least one valid ingredient is required"}
+
+    def test_unknown_ingredient_id_returns_400(self, db, client):
+        """An ingredient id that does not exist returns 400. Requirements 10.2"""
+        self._seed(db)
+        headers = self._auth_headers(client, db)
+        response = client.post(
+            "/admin/drinks",
+            json={
+                "name": "Margarita", "abv": 150, "recipe_type": "inline",
+                "ingredients": [9999], "instructions": "Shake.",
+            },
+            headers=headers,
+        )
+        assert response.status_code == 400
+        assert response.json() == {"error": "at least one valid ingredient is required"}
+
+    def test_inline_without_instructions_returns_400(self, db, client):
+        """Inline recipes must carry instructions text. Requirements 6.2, 10.2"""
+        self._seed(db)
+        headers = self._auth_headers(client, db)
+        response = client.post(
+            "/admin/drinks",
+            json={
+                "name": "Margarita", "abv": 150, "recipe_type": "inline",
+                "ingredients": ["Tequila"],
+            },
+            headers=headers,
+        )
+        assert response.status_code == 400
+        assert response.json() == {"error": "instructions is required"}
+
+    def test_link_without_url_returns_400(self, db, client):
+        """Link recipes must carry a url. Requirements 7.2, 10.2"""
+        self._seed(db)
+        headers = self._auth_headers(client, db)
+        response = client.post(
+            "/admin/drinks",
+            json={
+                "name": "Mojito", "abv": 80, "recipe_type": "link",
+                "ingredients": ["Tequila"], "url": "   ",
+            },
+            headers=headers,
+        )
+        assert response.status_code == 400
+        assert response.json() == {"error": "url is required"}
+
+    def test_rejected_request_creates_no_rows(self, db, client):
+        """A rejected POST persists no drink, recipe, or link rows. Requirements 10.2"""
+        self._seed(db)
+        headers = self._auth_headers(client, db)
+        client.post(
+            "/admin/drinks",
+            json={"name": "Margarita", "abv": 5000, "recipe_type": "inline",
+                  "ingredients": ["Tequila"], "instructions": "Shake."},
+            headers=headers,
+        )
+        assert db.execute("SELECT COUNT(*) FROM drinks").fetchone()[0] == 0
+        assert db.execute("SELECT COUNT(*) FROM recipes").fetchone()[0] == 0
+        assert db.execute("SELECT COUNT(*) FROM drink_ingredients").fetchone()[0] == 0
+
+    def test_non_boolean_is_favorite_returns_400(self, db, client):
+        """A non-boolean is_favorite value returns 400. Requirements 10.2"""
+        self._seed(db)
+        headers = self._auth_headers(client, db)
+        response = client.post(
+            "/admin/drinks",
+            json={
+                "name": "Margarita", "abv": 150, "recipe_type": "inline",
+                "ingredients": ["Tequila"], "instructions": "Shake.",
+                "is_favorite": "yes",
+            },
+            headers=headers,
+        )
+        assert response.status_code == 400
+        assert response.json() == {"error": "is_favorite must be a boolean"}
+
+    def test_malformed_json_body_returns_400(self, db, client):
+        """A non-JSON body returns 400 Invalid request. Requirements 10.2"""
+        headers = self._auth_headers(client, db)
+        response = client.post(
+            "/admin/drinks",
+            content="not-json",
+            headers={**headers, "Content-Type": "application/json"},
+        )
+        assert response.status_code == 400
+        assert response.json() == {"error": "Invalid request"}
+
+    def test_ingredient_ids_are_accepted_as_entries(self, db, client):
+        """Ingredient entries may be raw ids as well as names or dicts."""
+        tequila_id, lime_id = self._seed(db)
+        headers = self._auth_headers(client, db)
+        response = client.post(
+            "/admin/drinks",
+            json={
+                "name": "Margarita", "abv": 150, "recipe_type": "inline",
+                "ingredients": [tequila_id, {"id": lime_id}],
+                "instructions": "Shake.",
+            },
+            headers=headers,
+        )
+        assert response.status_code == 201
+        assert sorted(response.json()["ingredients"]) == ["Lime Juice", "Tequila"]
+
