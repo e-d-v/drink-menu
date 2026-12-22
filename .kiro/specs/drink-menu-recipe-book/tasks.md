@@ -129,11 +129,11 @@ Implement the drink menu and recipe book web application incrementally: database
     - **Property 17: Edit drink round-trip**
     - **Validates: Requirements 8.3**
 
-  - [ ] 5.11 Implement `DELETE /admin/drinks/:id` — delete drink and associated recipe
+  - [x] 5.11 Implement `DELETE /admin/drinks/:id` — delete drink and associated recipe
     - Return 404 if drink not found; cascade deletes handled by FK constraints
     - _Requirements: 8.4_
 
-  - [ ] 5.12 Write unit tests for admin drink endpoints
+  - [ ] 5.12 Write uncovered unit tests for admin drink endpoints
     - Edit non-existent drink returns 404
     - Delete non-existent drink returns 404
     - Missing required field on create returns 400 with error message

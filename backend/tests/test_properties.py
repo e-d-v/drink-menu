@@ -2880,3 +2880,88 @@ def test_property_17_edit_drink_round_trip(
 
     conn.close()
 
+
+# ===========================================================================
+# Unit tests: DELETE /admin/drinks/{drink_id}  (Requirements 8.4)
+# ===========================================================================
+
+class TestAdminDeleteDrink:
+    """Unit tests for DELETE /admin/drinks/{drink_id}. Requirements 8.4"""
+
+    def _auth_headers(self, client, db) -> dict:
+        """Seed an admin, log in, and return auth headers."""
+        seed_admin(db, username="admin", password="secret")
+        token = client.post(
+            "/auth/login", json={"username": "admin", "password": "secret"}
+        ).json()["token"]
+        return {"Authorization": f"Bearer {token}"}
+
+    def test_delete_returns_200(self, db, client):
+        """Deleting an existing drink returns 200."""
+        headers = self._auth_headers(client, db)
+        drink_id = seed_drink(db, name="Margarita", ingredient_names=("Tequila",))
+        response = client.delete(f"/admin/drinks/{drink_id}", headers=headers)
+        assert response.status_code == 200
+
+    def test_delete_removes_drink_recipe_and_links(self, db, client):
+        """The drink, recipe, and ingredient-link rows are all removed. Requirements 8.4"""
+        headers = self._auth_headers(client, db)
+        drink_id = seed_drink(
+            db, name="Margarita", recipe_type="inline", instructions="Shake.",
+            ingredient_names=("Tequila", "Lime Juice"),
+        )
+        client.delete(f"/admin/drinks/{drink_id}", headers=headers)
+        assert db.execute(
+            "SELECT COUNT(*) FROM drinks WHERE id = ?", (drink_id,)
+        ).fetchone()[0] == 0
+        assert db.execute(
+            "SELECT COUNT(*) FROM recipes WHERE drink_id = ?", (drink_id,)
+        ).fetchone()[0] == 0
+        assert db.execute(
+            "SELECT COUNT(*) FROM drink_ingredients WHERE drink_id = ?", (drink_id,)
+        ).fetchone()[0] == 0
+
+    def test_deleted_drink_returns_404_on_public_detail(self, db, client):
+        """After deletion, GET /drinks/:id returns 404. Requirements 8.4"""
+        headers = self._auth_headers(client, db)
+        drink_id = seed_drink(db, name="Margarita", ingredient_names=("Tequila",))
+        client.delete(f"/admin/drinks/{drink_id}", headers=headers)
+        response = client.get(f"/drinks/{drink_id}")
+        assert response.status_code == 404
+        assert response.json() == {"error": "Not found"}
+
+    def test_deleted_drink_disappears_from_listings(self, db, client):
+        """After deletion the drink appears in neither public nor admin lists. Requirements 8.4"""
+        headers = self._auth_headers(client, db)
+        kept_id = seed_drink(db, name="Mojito", ingredient_names=("Tequila",))
+        deleted_id = seed_drink(db, name="Margarita", ingredient_names=("Tequila",))
+        client.delete(f"/admin/drinks/{deleted_id}", headers=headers)
+        assert {item["id"] for item in client.get("/drinks").json()} == {kept_id}
+        assert {item["id"] for item in client.get("/admin/drinks", headers=headers).json()} == {kept_id}
+
+    def test_delete_does_not_remove_shared_ingredients(self, db, client):
+        """Deleting a drink leaves the ingredients table untouched. Requirements 8.4"""
+        headers = self._auth_headers(client, db)
+        seed_drink(db, name="Margarita", ingredient_names=("Tequila", "Lime Juice"))
+        drink_id = seed_drink(db, name="Mojito", ingredient_names=("Tequila",))
+        client.delete(f"/admin/drinks/{drink_id}", headers=headers)
+        names = {row[0] for row in db.execute("SELECT name FROM ingredients").fetchall()}
+        assert names == {"Tequila", "Lime Juice"}
+
+    def test_delete_nonexistent_drink_returns_404(self, db, client):
+        """Deleting an unknown drink id returns 404 Not found. Requirements 8.4"""
+        headers = self._auth_headers(client, db)
+        response = client.delete("/admin/drinks/9999", headers=headers)
+        assert response.status_code == 404
+        assert response.json() == {"error": "Not found"}
+
+    def test_delete_requires_authentication(self, db, client):
+        """DELETE without an auth header returns 401. Requirements 4.6"""
+        drink_id = seed_drink(db, name="Margarita", ingredient_names=("Tequila",))
+        response = client.delete(f"/admin/drinks/{drink_id}")
+        assert response.status_code == 401
+        assert response.json() == {"error": "Unauthorized"}
+        assert db.execute(
+            "SELECT COUNT(*) FROM drinks WHERE id = ?", (drink_id,)
+        ).fetchone()[0] == 1
+

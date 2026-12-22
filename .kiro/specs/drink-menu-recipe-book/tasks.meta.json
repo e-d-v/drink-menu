@@ -232,6 +232,18 @@
         "chatSessionId": "sess_83993946-5ef8-4f85-9a07-f025615f65f1",
         "timestamp": 1797957213544
       }
+    ],
+    "5.11 Implement `DELETE /admin/drinks/:id` — delete drink and associated recipe": [
+      {
+        "executionId": "888ffa50-6b88-43ba-9607-13605bca2eaf",
+        "chatSessionId": "sess_a173aa18-f236-4494-8f2c-4eafd1c16286",
+        "timestamp": 1797958658533
+      },
+      {
+        "executionId": "888ffa50-6b88-43ba-9607-13605bca2eaf",
+        "chatSessionId": "sess_a173aa18-f236-4494-8f2c-4eafd1c16286",
+        "timestamp": 1797958742565
+      }
     ]
   }
 }

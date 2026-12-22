@@ -898,9 +898,36 @@ async def admin_update_drink(drink_id: int, request: Request):
 
 @app.delete("/admin/drinks/{drink_id}")
 async def admin_delete_drink(drink_id: int, request: Request):
-    """Delete drink + recipe. Requirements: 8.4"""
+    """Delete a drink together with its associated recipe.
+
+    Requires a valid Bearer token like every /admin/* endpoint; returns 401
+    otherwise. Returns 404 when the drink id does not exist. On success the
+    drinks row is deleted; the matching recipes and drink_ingredients rows
+    are removed automatically by the ON DELETE CASCADE foreign keys defined
+    in the schema, so the associated recipe disappears with the drink.
+
+    Requirements: 8.4
+    """
     err = _require_auth(request)
     if err:
         return err
-    # TODO: implement in task 5.11
-    return JSONResponse(status_code=501, content={"error": "Not implemented"})
+
+    conn = get_connection()
+    try:
+        cursor = conn.cursor(dictionary=True)
+
+        # --- the drink must exist --------------------------------------------
+        cursor.execute("SELECT id FROM drinks WHERE id = %s", (drink_id,))
+        if cursor.fetchone() is None:
+            cursor.close()
+            return JSONResponse(status_code=404, content={"error": "Not found"})
+
+        # Deleting the drink row cascades to the recipes row and the
+        # drink_ingredient links (FK ON DELETE CASCADE).
+        cursor.execute("DELETE FROM drinks WHERE id = %s", (drink_id,))
+        conn.commit()
+        cursor.close()
+    finally:
+        conn.close()
+
+    return JSONResponse(status_code=200, content={"message": "Deleted"})
