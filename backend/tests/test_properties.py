@@ -2,7 +2,11 @@
 
 # Feature: drink-menu-recipe-book, Property 1: Cabinet filtering correctness
 # Feature: drink-menu-recipe-book, Property 6: Recipe type round-trip
+# Feature: drink-menu-recipe-book, Property 12: Inline drink creation round-trip
+# Feature: drink-menu-recipe-book, Property 14: Link drink creation round-trip
 # Feature: drink-menu-recipe-book, Property 15: Admin recipe list shows all drinks
+# Feature: drink-menu-recipe-book, Property 21: ABV storage and display transformation
+# Feature: drink-menu-recipe-book, Property 20: For any request to create or update a drink that omits drink name, alcohol percentage, recipe type, or all ingredients, the API should return a 400 response with a non-empty error message.
 """
 
 import sqlite3
@@ -1857,4 +1861,636 @@ class TestAdminCreateDrink:
         )
         assert response.status_code == 201
         assert sorted(response.json()["ingredients"]) == ["Lime Juice", "Tequila"]
+
+
+# ===========================================================================
+# Shared strategies for drink creation round-trip properties
+# ===========================================================================
+
+_instructions_st = (
+    st.text(min_size=1, max_size=200)
+    .map(lambda s: s.strip())
+    .filter(lambda s: s != "")
+)
+
+_image_url_st = st.one_of(
+    st.none(),
+    st.text(min_size=0, max_size=2048),
+)
+
+
+def _iso_like(value) -> bool:
+    """True when the DictCursor shim would coerce *value* to a datetime.
+
+    The shim mimics the MySQL driver by parsing ISO datetime strings; such
+    values cannot round-trip as plain strings, so they are excluded from the
+    generated input space.
+    """
+    if not isinstance(value, str):
+        return False
+    try:
+        datetime.fromisoformat(value)
+    except ValueError:
+        return False
+    return True
+
+
+# ===========================================================================
+# Property 14: Link drink creation round-trip
+# ===========================================================================
+
+_url_st = (
+    st.text(min_size=1, max_size=2048)
+    .map(lambda s: s.strip())
+    .filter(lambda s: s != "")
+)
+
+
+@settings(max_examples=100, deadline=None)
+@given(
+    ingredients=st.lists(_ingredient_st, min_size=1, max_size=6).filter(
+        lambda lst: len({i["name"] for i in lst}) == len(lst)
+    ),
+    name=_name_st,
+    abv=st.integers(min_value=0, max_value=1000),
+    url=_url_st,
+    is_favorite=st.booleans(),
+    image_url=_image_url_st,
+    chosen_seed=st.data(),
+)
+def test_property_14_link_drink_creation_round_trip(
+    ingredients, name, abv, url, is_favorite, image_url, chosen_seed
+):
+    """Property 14: Link drink creation round-trip.
+
+    For any valid link drink payload (name, ABV, at least one ingredient, url),
+    after POST /admin/drinks succeeds, GET /drinks/:id returns a drink with
+    matching name, ABV, recipe type "link", and url — regardless of the cabinet
+    status of its ingredients.
+
+    # Feature: drink-menu-recipe-book, Property 14: Link drink creation round-trip
+    Validates: Requirements 7.2
+    """
+    # Exclude values the DictCursor shim would coerce to datetimes, so every
+    # generated string round-trips as a string.
+    assume(not _iso_like(name))
+    assume(not _iso_like(url))
+    assume(not _iso_like(image_url))
+    assume(all(not _iso_like(ing["name"]) for ing in ingredients))
+
+    num_ingredients = len(ingredients)
+    chosen_indices = chosen_seed.draw(
+        st.lists(
+            st.integers(min_value=0, max_value=num_ingredients - 1),
+            min_size=1,
+            max_size=min(4, num_ingredients),
+            unique=True,
+        )
+    )
+    # Reference each chosen ingredient by id or by name, arbitrarily.
+    use_id = chosen_seed.draw(st.lists(st.booleans(), min_size=len(chosen_indices),
+                                        max_size=len(chosen_indices)))
+
+    conn = _make_db()
+    # Seed an admin plus a pre-issued session token (bcrypt login per example
+    # is too slow for Hypothesis's per-example deadline; the real session
+    # validation in _require_auth still runs against this row).
+    admin_id = conn.execute(
+        "INSERT INTO admins (username, password_hash) VALUES (?, ?)",
+        ("admin", "unused-hash"),
+    ).lastrowid
+    expires = (datetime.utcnow() + timedelta(hours=1)).isoformat()
+    conn.execute(
+        "INSERT INTO sessions (token, admin_id, created_at, expires_at) VALUES (?, ?, ?, ?)",
+        ("prop14-session-token", admin_id, datetime.utcnow().isoformat(), expires),
+    )
+    conn.commit()
+
+    ingredient_ids = []
+    for ing in ingredients:
+        cur = conn.execute(
+            "INSERT INTO ingredients (name, in_cabinet) VALUES (?, ?)",
+            (ing["name"], 1 if ing["in_cabinet"] else 0),
+        )
+        ingredient_ids.append(cur.lastrowid)
+    conn.commit()
+
+    payload = {
+        "name": name,
+        "image_url": image_url,
+        "abv": abv,
+        "recipe_type": "link",
+        "is_favorite": is_favorite,
+        "url": url,
+        "ingredients": [
+            ingredient_ids[idx] if as_id else ingredients[idx]["name"]
+            for idx, as_id in zip(chosen_indices, use_id)
+        ],
+    }
+
+    with patch.object(app_module, "get_connection", return_value=_FakeConnection(conn)):
+        client = TestClient(app)
+        headers = {"Authorization": "Bearer prop14-session-token"}
+
+        response = client.post("/admin/drinks", json=payload, headers=headers)
+        assert response.status_code == 201, (
+            f"POST /admin/drinks with payload={payload!r} returned "
+            f"{response.status_code}: {response.json()!r}"
+        )
+        created = response.json()
+
+        # The POST response itself matches the submitted payload fields.
+        assert created["name"] == name
+        assert created["image_url"] == image_url
+        assert created["abv"] == abv
+        assert created["recipe_type"] == "link"
+        assert created["is_favorite"] is is_favorite
+        assert created["url"] == url
+        assert created["instructions"] is None
+        expected_names = sorted(ingredients[idx]["name"] for idx in chosen_indices)
+        assert sorted(created["ingredients"]) == expected_names
+
+        # Round-trip through the public detail endpoint, regardless of the
+        # cabinet status of the drink's ingredients.
+        detail_response = client.get(f"/drinks/{created['id']}")
+        assert detail_response.status_code == 200, (
+            f"GET /drinks/{created['id']} returned {detail_response.status_code}"
+        )
+        detail = detail_response.json()
+        assert detail["id"] == created["id"]
+        assert detail["name"] == name
+        assert detail["image_url"] == image_url
+        assert detail["abv"] == abv
+        assert detail["recipe_type"] == "link"
+        assert detail["is_favorite"] is is_favorite
+        assert detail["url"] == url
+        assert detail["instructions"] is None
+        assert sorted(detail["ingredients"]) == expected_names
+
+    conn.close()
+
+
+# ===========================================================================
+# Property 12: Inline drink creation round-trip
+# ===========================================================================
+
+@settings(max_examples=100, deadline=None)
+@given(
+    ingredients=st.lists(_ingredient_st, min_size=1, max_size=6).filter(
+        lambda lst: len({i["name"] for i in lst}) == len(lst)
+    ),
+    name=_name_st,
+    abv=st.integers(min_value=0, max_value=1000),
+    instructions=_instructions_st,
+    is_favorite=st.booleans(),
+    image_url=_image_url_st,
+    chosen_seed=st.data(),
+)
+def test_property_12_inline_drink_creation_round_trip(
+    ingredients, name, abv, instructions, is_favorite, image_url, chosen_seed
+):
+    """Property 12: Inline drink creation round-trip.
+
+    For any valid inline drink payload (name, ABV, at least one ingredient,
+    instructions), after POST /admin/drinks succeeds, GET /drinks/:id returns
+    a drink with matching name, ABV, recipe type "inline", instructions,
+    favorite status, image URL, and ingredient list.
+
+    # Feature: drink-menu-recipe-book, Property 12: Inline drink creation round-trip
+    Validates: Requirements 6.2
+    """
+    # Exclude values the DictCursor shim would coerce to datetimes, so every
+    # generated string round-trips as a string.
+    assume(not _iso_like(name))
+    assume(not _iso_like(instructions))
+    assume(not _iso_like(image_url))
+    assume(all(not _iso_like(ing["name"]) for ing in ingredients))
+
+    num_ingredients = len(ingredients)
+    chosen_indices = chosen_seed.draw(
+        st.lists(
+            st.integers(min_value=0, max_value=num_ingredients - 1),
+            min_size=1,
+            max_size=min(4, num_ingredients),
+            unique=True,
+        )
+    )
+    # Reference each chosen ingredient by id or by name, arbitrarily.
+    use_id = chosen_seed.draw(st.lists(st.booleans(), min_size=len(chosen_indices),
+                                        max_size=len(chosen_indices)))
+
+    conn = _make_db()
+    # Seed an admin plus a pre-issued session token (bcrypt login per example
+    # is too slow for Hypothesis's per-example deadline; the real session
+    # validation in _require_auth still runs against this row).
+    admin_id = conn.execute(
+        "INSERT INTO admins (username, password_hash) VALUES (?, ?)",
+        ("admin", "unused-hash"),
+    ).lastrowid
+    expires = (datetime.utcnow() + timedelta(hours=1)).isoformat()
+    conn.execute(
+        "INSERT INTO sessions (token, admin_id, created_at, expires_at) VALUES (?, ?, ?, ?)",
+        ("prop12-session-token", admin_id, datetime.utcnow().isoformat(), expires),
+    )
+    conn.commit()
+
+    ingredient_ids = []
+    for ing in ingredients:
+        cur = conn.execute(
+            "INSERT INTO ingredients (name, in_cabinet) VALUES (?, ?)",
+            (ing["name"], 1 if ing["in_cabinet"] else 0),
+        )
+        ingredient_ids.append(cur.lastrowid)
+    conn.commit()
+
+    payload = {
+        "name": name,
+        "image_url": image_url,
+        "abv": abv,
+        "recipe_type": "inline",
+        "is_favorite": is_favorite,
+        "instructions": instructions,
+        "ingredients": [
+            ingredient_ids[idx] if as_id else ingredients[idx]["name"]
+            for idx, as_id in zip(chosen_indices, use_id)
+        ],
+    }
+
+    with patch.object(app_module, "get_connection", return_value=_FakeConnection(conn)):
+        client = TestClient(app)
+        headers = {"Authorization": "Bearer prop12-session-token"}
+
+        response = client.post("/admin/drinks", json=payload, headers=headers)
+        assert response.status_code == 201, (
+            f"POST /admin/drinks with payload={payload!r} returned "
+            f"{response.status_code}: {response.json()!r}"
+        )
+        created = response.json()
+
+        # The POST response itself matches the submitted payload fields.
+        assert created["name"] == name
+        assert created["image_url"] == image_url
+        assert created["abv"] == abv
+        assert created["recipe_type"] == "inline"
+        assert created["is_favorite"] is is_favorite
+        assert created["instructions"] == instructions
+        assert created["url"] is None
+        expected_names = sorted(ingredients[idx]["name"] for idx in chosen_indices)
+        assert sorted(created["ingredients"]) == expected_names
+
+        # Round-trip through the public detail endpoint.
+        detail_response = client.get(f"/drinks/{created['id']}")
+        assert detail_response.status_code == 200, (
+            f"GET /drinks/{created['id']} returned {detail_response.status_code}"
+        )
+        detail = detail_response.json()
+        assert detail["id"] == created["id"]
+        assert detail["name"] == name
+        assert detail["image_url"] == image_url
+        assert detail["abv"] == abv
+        assert detail["recipe_type"] == "inline"
+        assert detail["is_favorite"] is is_favorite
+        assert detail["instructions"] == instructions
+        assert detail["url"] is None
+        assert sorted(detail["ingredients"]) == expected_names
+
+    conn.close()
+
+
+# ===========================================================================
+# Property 20: API required field enforcement
+# ===========================================================================
+
+_REQUIRED_FIELD_OMISSIONS = [
+    ("name",          lambda payload: payload.pop("name")),
+    ("abv",           lambda payload: payload.pop("abv")),
+    ("recipe_type",   lambda payload: payload.pop("recipe_type")),
+    ("ingredients",   lambda payload: payload.pop("ingredients")),
+    ("empty ingredients list",
+     lambda payload: payload.__setitem__("ingredients", [])),
+]
+
+
+def _prop20_setup(conn, ingredients):
+    """Seed an admin, a session token, and the given ingredients.
+
+    Returns (headers, ingredient_ids) where ingredient_ids line up with the
+    order of *ingredients*.
+    """
+    admin_id = conn.execute(
+        "INSERT INTO admins (username, password_hash) VALUES (?, ?)",
+        ("admin", "unused-hash"),
+    ).lastrowid
+    expires = (datetime.utcnow() + timedelta(hours=1)).isoformat()
+    conn.execute(
+        "INSERT INTO sessions (token, admin_id, created_at, expires_at) VALUES (?, ?, ?, ?)",
+        ("prop20-session-token", admin_id, datetime.utcnow().isoformat(), expires),
+    )
+    ingredient_ids = []
+    for ing in ingredients:
+        cur = conn.execute(
+            "INSERT INTO ingredients (name, in_cabinet) VALUES (?, ?)",
+            (ing["name"], 1 if ing["in_cabinet"] else 0),
+        )
+        ingredient_ids.append(cur.lastrowid)
+    conn.commit()
+    return {"Authorization": "Bearer prop20-session-token"}, ingredient_ids
+
+
+@settings(max_examples=100, deadline=None)
+@given(
+    ingredients=st.lists(_ingredient_st, min_size=1, max_size=6).filter(
+        lambda lst: len({i["name"] for i in lst}) == len(lst)
+    ),
+    name=_name_st,
+    abv=st.integers(min_value=0, max_value=1000),
+    recipe_type=st.sampled_from(["inline", "link"]),
+    instructions=_instructions_st,
+    url=_url_st,
+    is_favorite=st.booleans(),
+    chosen_seed=st.data(),
+)
+def test_property_20_api_required_field_enforcement_post(
+    ingredients, name, abv, recipe_type, instructions, url, is_favorite, chosen_seed
+):
+    """Property 20: API required field enforcement (POST /admin/drinks).
+
+    For any request to create a drink that omits drink name, alcohol
+    percentage, recipe type, or all ingredients, the API returns a 400
+    response with a non-empty error message, and persists no drink data.
+
+    # Feature: drink-menu-recipe-book, Property 20: For any request to create or update a drink that omits drink name, alcohol percentage, recipe type, or all ingredients, the API should return a 400 response with a non-empty error message.
+    Validates: Requirements 10.1, 10.2
+    """
+    num_ingredients = len(ingredients)
+    chosen_indices = chosen_seed.draw(
+        st.lists(
+            st.integers(min_value=0, max_value=num_ingredients - 1),
+            min_size=1,
+            max_size=min(4, num_ingredients),
+            unique=True,
+        )
+    )
+    # Reference each chosen ingredient by id or by name, arbitrarily.
+    use_id = chosen_seed.draw(st.lists(st.booleans(), min_size=len(chosen_indices),
+                                        max_size=len(chosen_indices)))
+
+    conn = _make_db()
+    headers, ingredient_ids = _prop20_setup(conn, ingredients)
+
+    payload = {
+        "name": name,
+        "abv": abv,
+        "recipe_type": recipe_type,
+        "is_favorite": is_favorite,
+        "ingredients": [
+            ingredient_ids[idx] if as_id else ingredients[idx]["name"]
+            for idx, as_id in zip(chosen_indices, use_id)
+        ],
+    }
+    if recipe_type == "inline":
+        payload["instructions"] = instructions
+    else:
+        payload["url"] = url
+
+    with patch.object(app_module, "get_connection", return_value=_FakeConnection(conn)):
+        client = TestClient(app)
+
+        for label, mutate in _REQUIRED_FIELD_OMISSIONS:
+            bad_payload = dict(payload)
+            bad_payload["ingredients"] = list(payload["ingredients"])
+            mutate(bad_payload)
+
+            response = client.post("/admin/drinks", json=bad_payload, headers=headers)
+            assert response.status_code == 400, (
+                f"POST /admin/drinks omitting {label} with payload={bad_payload!r} "
+                f"returned {response.status_code}: {response.json()!r}"
+            )
+            body = response.json()
+            error = body.get("error") if isinstance(body, dict) else None
+            assert isinstance(error, str) and error.strip(), (
+                f"POST /admin/drinks omitting {label} returned 400 without a "
+                f"non-empty error message: {body!r}"
+            )
+
+            # Requirement 10.1: a rejected create persists no Drink data at all.
+            assert conn.execute("SELECT COUNT(*) FROM drinks").fetchone()[0] == 0, (
+                f"POST /admin/drinks omitting {label} persisted a drinks row"
+            )
+            assert conn.execute("SELECT COUNT(*) FROM recipes").fetchone()[0] == 0, (
+                f"POST /admin/drinks omitting {label} persisted a recipes row"
+            )
+            assert conn.execute(
+                "SELECT COUNT(*) FROM drink_ingredients"
+            ).fetchone()[0] == 0, (
+                f"POST /admin/drinks omitting {label} persisted an ingredient link"
+            )
+
+    conn.close()
+
+
+# ===========================================================================
+# Property 21: ABV storage and display transformation
+# ===========================================================================
+
+_out_of_range_abv_st = st.one_of(
+    st.integers(min_value=-100000, max_value=-1),
+    st.integers(min_value=1001, max_value=100000),
+)
+
+
+@settings(max_examples=100, deadline=None)
+@given(
+    abv=st.integers(min_value=0, max_value=1000),
+    bad_abv=_out_of_range_abv_st,
+    name=_name_st,
+    recipe_type=st.sampled_from(["inline", "link"]),
+)
+def test_property_21_abv_storage_and_range_validation(abv, bad_abv, name, recipe_type):
+    """Property 21: ABV storage and display transformation.
+
+    For any integer ABV value N in the range [0, 1000], a drink created with
+    that value is returned by the API with ``abv`` equal to N (raw, never
+    rescaled for display), and any integer value outside [0, 1000] results in
+    a 400 response with a non-empty error message and no persisted drink.
+
+    # Feature: drink-menu-recipe-book, Property 21: ABV storage and display transformation
+    Validates: Requirements 10.3, 10.4
+    """
+    assume(not _iso_like(name))
+
+    conn = _make_db()
+    headers, _ = _prop20_setup(
+        conn,
+        [{"name": "Tequila", "in_cabinet": True}],
+    )
+
+    payload = {
+        "name": name,
+        "abv": abv,
+        "recipe_type": recipe_type,
+        "ingredients": ["Tequila"],
+    }
+    if recipe_type == "inline":
+        payload["instructions"] = "Shake well."
+    else:
+        payload["url"] = "https://example.com/recipe"
+
+    bad_payload = dict(payload)
+    bad_payload["abv"] = bad_abv
+
+    with patch.object(app_module, "get_connection", return_value=_FakeConnection(conn)):
+        client = TestClient(app)
+
+        # In-range ABV: creation succeeds and the raw value round-trips.
+        response = client.post("/admin/drinks", json=payload, headers=headers)
+        assert response.status_code == 201, (
+            f"POST /admin/drinks with abv={abv} returned {response.status_code}: "
+            f"{response.json()!r}"
+        )
+        created = response.json()
+        assert created["abv"] == abv, (
+            f"POST response abv={created['abv']!r}, expected the raw value {abv}"
+        )
+
+        detail = client.get(f"/drinks/{created['id']}")
+        assert detail.status_code == 200
+        assert detail.json()["abv"] == abv, (
+            f"GET /drinks/{created['id']} returned abv={detail.json()['abv']!r}, "
+            f"expected the raw stored value {abv} (the Frontend, not the API, "
+            f"divides by 10 for display)"
+        )
+
+        # The raw integer is what lands in the database.
+        row = conn.execute(
+            "SELECT abv FROM drinks WHERE id = ?", (created["id"],)
+        ).fetchone()
+        assert row[0] == abv, f"Stored abv={row[0]!r}, expected {abv}"
+
+        # Out-of-range ABV: rejected with 400, a descriptive error, and no
+        # additional persisted drink.
+        drinks_before = conn.execute("SELECT COUNT(*) FROM drinks").fetchone()[0]
+        bad_response = client.post("/admin/drinks", json=bad_payload, headers=headers)
+        assert bad_response.status_code == 400, (
+            f"POST /admin/drinks with abv={bad_abv} returned "
+            f"{bad_response.status_code}: {bad_response.json()!r}"
+        )
+        body = bad_response.json()
+        error = body.get("error") if isinstance(body, dict) else None
+        assert isinstance(error, str) and error.strip(), (
+            f"POST /admin/drinks with abv={bad_abv} returned 400 without a "
+            f"non-empty error message: {body!r}"
+        )
+        assert error == "abv must be between 0 and 1000", (
+            f"Unexpected error message for abv={bad_abv}: {error!r}"
+        )
+        assert conn.execute("SELECT COUNT(*) FROM drinks").fetchone()[0] == drinks_before, (
+            f"POST /admin/drinks with abv={bad_abv} persisted a drinks row"
+        )
+
+    conn.close()
+
+
+@pytest.mark.skip(
+    reason="PUT /admin/drinks/:id validation is implemented by task 5.9; "
+           "enable this test once that endpoint enforces required fields."
+)
+@settings(max_examples=100, deadline=None)
+@given(
+    ingredients=st.lists(_ingredient_st, min_size=1, max_size=6).filter(
+        lambda lst: len({i["name"] for i in lst}) == len(lst)
+    ),
+    name=_name_st,
+    abv=st.integers(min_value=0, max_value=1000),
+    recipe_type=st.sampled_from(["inline", "link"]),
+    instructions=_instructions_st,
+    url=_url_st,
+    is_favorite=st.booleans(),
+    chosen_seed=st.data(),
+)
+def test_property_20_api_required_field_enforcement_put(
+    ingredients, name, abv, recipe_type, instructions, url, is_favorite, chosen_seed
+):
+    """Property 20: API required field enforcement (PUT /admin/drinks/:id).
+
+    For any request to update a drink that omits drink name, alcohol
+    percentage, recipe type, or all ingredients, the API returns a 400
+    response with a non-empty error message, and leaves the stored drink
+    unchanged.
+
+    # Feature: drink-menu-recipe-book, Property 20: For any request to create or update a drink that omits drink name, alcohol percentage, recipe type, or all ingredients, the API should return a 400 response with a non-empty error message.
+    Validates: Requirements 10.1, 10.2
+    """
+    num_ingredients = len(ingredients)
+    chosen_indices = chosen_seed.draw(
+        st.lists(
+            st.integers(min_value=0, max_value=num_ingredients - 1),
+            min_size=1,
+            max_size=min(4, num_ingredients),
+            unique=True,
+        )
+    )
+    use_id = chosen_seed.draw(st.lists(st.booleans(), min_size=len(chosen_indices),
+                                        max_size=len(chosen_indices)))
+
+    conn = _make_db()
+    headers, ingredient_ids = _prop20_setup(conn, ingredients)
+    drink_id = seed_drink(
+        conn,
+        name="Existing Drink",
+        abv=100,
+        recipe_type="inline",
+        ingredient_names=(ingredients[0]["name"],),
+    )
+    stored_drink = conn.execute(
+        "SELECT name, abv, recipe_type FROM drinks WHERE id = ?", (drink_id,)
+    ).fetchone()
+
+    payload = {
+        "name": name,
+        "abv": abv,
+        "recipe_type": recipe_type,
+        "is_favorite": is_favorite,
+        "ingredients": [
+            ingredient_ids[idx] if as_id else ingredients[idx]["name"]
+            for idx, as_id in zip(chosen_indices, use_id)
+        ],
+    }
+    if recipe_type == "inline":
+        payload["instructions"] = instructions
+    else:
+        payload["url"] = url
+
+    with patch.object(app_module, "get_connection", return_value=_FakeConnection(conn)):
+        client = TestClient(app)
+
+        for label, mutate in _REQUIRED_FIELD_OMISSIONS:
+            bad_payload = dict(payload)
+            bad_payload["ingredients"] = list(payload["ingredients"])
+            mutate(bad_payload)
+
+            response = client.put(f"/admin/drinks/{drink_id}",
+                                 json=bad_payload, headers=headers)
+            assert response.status_code == 400, (
+                f"PUT /admin/drinks/{drink_id} omitting {label} with "
+                f"payload={bad_payload!r} returned {response.status_code}: "
+                f"{response.json()!r}"
+            )
+            body = response.json()
+            error = body.get("error") if isinstance(body, dict) else None
+            assert isinstance(error, str) and error.strip(), (
+                f"PUT /admin/drinks/{drink_id} omitting {label} returned 400 "
+                f"without a non-empty error message: {body!r}"
+            )
+
+            # Requirement 10.1: a rejected update leaves the stored drink intact.
+            row = conn.execute(
+                "SELECT name, abv, recipe_type FROM drinks WHERE id = ?", (drink_id,)
+            ).fetchone()
+            assert tuple(row) == tuple(stored_drink), (
+                f"PUT /admin/drinks/{drink_id} omitting {label} modified the "
+                f"stored drink row"
+            )
+
+    conn.close()
 

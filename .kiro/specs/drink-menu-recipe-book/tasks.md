@@ -105,19 +105,19 @@ Implement the drink menu and recipe book web application incrementally: database
     - Return 400 with descriptive error on missing/invalid fields
     - _Requirements: 6.2, 7.2, 10.1, 10.2, 10.4, 12.6_
 
-  - [ ]* 5.5 Write property test for inline drink creation round-trip
+  - [x] 5.5 Write property test for inline drink creation round-trip
     - **Property 12: Inline drink creation round-trip**
     - **Validates: Requirements 6.2**
 
-  - [ ]* 5.6 Write property test for link drink creation round-trip
+  - [x]* 5.6 Write property test for link drink creation round-trip
     - **Property 14: Link drink creation round-trip**
     - **Validates: Requirements 7.2**
 
-  - [ ]* 5.7 Write property test for API required field enforcement
+  - [x] 5.7 Write property test for API required field enforcement
     - **Property 20: API required field enforcement**
     - **Validates: Requirements 10.1, 10.2**
 
-  - [ ]* 5.8 Write property test for ABV storage and range validation
+  - [x] 5.8 Write property test for ABV storage and range validation
     - **Property 21: ABV storage and display transformation**
     - **Validates: Requirements 10.3, 10.4**
 
