@@ -1,0 +1,63 @@
+.recipes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-card);
+  padding: var(--spacing-card);
+  box-sizing: border-box;
+  max-width: 100%;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-family: var(--font-body);
+}
+
+.recipes__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-card);
+}
+
+.recipes__title {
+  margin: 0;
+  font-family: var(--font-display);
+}
+
+.recipes__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-card);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.recipes__item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-card);
+  background: var(--color-background);
+}
+
+.recipes__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-card);
+}
+
+.recipes__button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-card);
+  font: inherit;
+  background: var(--color-primary);
+  color: var(--color-surface);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.recipes__button--danger {
+  background: var(--color-error, var(--color-primary));
+}

@@ -1,0 +1,53 @@
+<section class="recipes">
+  <header class="recipes__header">
+    <h1 class="recipes__title">Recipes</h1>
+    <a class="recipes__button recipes__new" routerLink="/admin/recipes/new">
+      <i class="fa-solid fa-plus" aria-hidden="true"></i>
+      <span>New recipe</span>
+    </a>
+  </header>
+
+  <ul class="recipes__list">
+    @for (drink of drinks(); track drink.id) {
+      <li class="recipes__item">
+        <span class="recipes__name">
+          {{ drink.name }}
+        </span>
+
+        @if (pendingDeleteId() === drink.id) {
+          <span class="recipes__actions" role="group" [attr.aria-label]="'Confirm delete ' + drink.name">
+            <span class="recipes__confirm-text">Delete {{ drink.name }}?</span>
+            <button
+              class="recipes__button recipes__button--danger recipes__confirm"
+              type="button"
+              [disabled]="deleting()"
+              (click)="confirmDelete(drink)"
+            >
+              <i class="fa-solid fa-check" aria-hidden="true"></i>
+              <span>Confirm</span>
+            </button>
+            <button class="recipes__button recipes__cancel" type="button" (click)="cancelDelete()">
+              <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+              <span>Cancel</span>
+            </button>
+          </span>
+        } @else {
+          <span class="recipes__actions">
+            <a class="recipes__button recipes__edit" [routerLink]="['/admin/recipes', drink.id, 'edit']">
+              <i class="fa-solid fa-pen" aria-hidden="true"></i>
+              <span>Edit</span>
+            </a>
+            <button
+              class="recipes__button recipes__button--danger recipes__delete"
+              type="button"
+              (click)="requestDelete(drink)"
+            >
+              <i class="fa-solid fa-trash" aria-hidden="true"></i>
+              <span>Delete</span>
+            </button>
+          </span>
+        }
+      </li>
+    }
+  </ul>
+</section>

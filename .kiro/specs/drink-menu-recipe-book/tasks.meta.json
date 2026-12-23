@@ -740,6 +740,18 @@
         "chatSessionId": "sess_5004f429-0833-473b-b453-42b245cc0dc3",
         "timestamp": 1798052495726
       }
+    ],
+    "10.7 Implement `RecipeManagerComponent` — list all drinks, link to edit form, confirm-then-delete": [
+      {
+        "executionId": "d2640b76-7cd2-4e62-a3bf-206f38a2ab8b",
+        "chatSessionId": "sess_9d7d7761-7246-43b2-ad9a-316b76a071d1",
+        "timestamp": 1798052763040
+      },
+      {
+        "executionId": "d2640b76-7cd2-4e62-a3bf-206f38a2ab8b",
+        "chatSessionId": "sess_9d7d7761-7246-43b2-ad9a-316b76a071d1",
+        "timestamp": 1798052802639
+      }
     ]
   }
 }

@@ -286,15 +286,16 @@ Implement the drink menu and recipe book web application incrementally: database
     - **Property 16: Edit form pre-population**
     - **Validates: Requirements 8.2**
 
-  - [ ] 10.7 Write unit tests for admin components
+  - [x] 10.7 Implement `RecipeManagerComponent` — list all drinks, link to edit form, confirm-then-delete
+    - Show error notification on API error during edit or delete
+    - _Requirements: 8.1, 8.4, 8.5_
+
+  - [ ] 10.8 Write unit tests for admin components
     - `RecipeFormComponent` does not call API when form is invalid
     - `RecipeDetailComponent` navigates to external URL for link-type drinks
     - `LoginComponent` stores token on successful login
     - _Requirements: 4.2, 4.3, 4.4, 6.3, 7.3_
 
-  - [ ] 10.8 Implement `RecipeManagerComponent` — list all drinks, link to edit form, confirm-then-delete
-    - Show error notification on API error during edit or delete
-    - _Requirements: 8.1, 8.4, 8.5_
 
 - [ ] 11. Wire Angular routes, Theme tokens, and mobile-first styles
   - [ ] 11.1 Implement Routing
