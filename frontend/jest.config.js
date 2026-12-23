@@ -3,7 +3,7 @@ module.exports = {
   preset: 'jest-preset-angular',
   setupFilesAfterEnv: ['<rootDir>/setup-jest.ts'],
   testEnvironment: 'jsdom',
-  testPathIgnorePatterns: ['/node_modules/', '/dist/'],
+  testPathIgnorePatterns: ['/node_modules/', '/dist/', '/e2e/'],
   // fast-check and pure-rand ship ESM only; transform them to CommonJS.
   transformIgnorePatterns: ['node_modules/(?!.*\\.mjs$|fast-check/|pure-rand/)'],
   transform: {

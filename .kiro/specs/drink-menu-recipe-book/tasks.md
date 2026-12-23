@@ -302,7 +302,7 @@ Implement the drink menu and recipe book web application incrementally: database
     - Apply `AuthGuard` to all `/admin/*` routes except `/admin/login`
     - _Requirements: 4.4_
 
-  - [ ] 11.2 Implement ViewportService
+  - [x] 11.2 Implement ViewportService
     - Implement `ViewportService` that classifies the viewport as Phone_Portrait (portrait, width < 576 px), Phone_Landscape (landscape, width < 768 px, or portrait 576–767 px), or Tablet (width ≥ 768 px) using `matchMedia` change events
     - Write the `ViewportService` boundary unit tests and the Playwright viewport tests described in the Testing Strategy (390 by 700 portrait, 700 by 390 landscape, 1024 by 1366 iPad, and the rotation test)
     - _Requirements: 15.1_
@@ -314,6 +314,9 @@ Implement the drink menu and recipe book web application incrementally: database
     - Make the recipe detail page show the ingredient list and instructions in one column at Phone_Portrait
     - Keep Admin_Pages on the iPad and laptop layout; they do not use the viewport classification
   - _Requirements: 15.2, 15.3, 15.4, 15.5, 15.6, 15.7, 15.8, 15.9_
+
+ - [ ] 11.4 Ensure all Playwright tests pass
+    - Ensure all Playwright tests pass, ask the user if questions arise.
 
 - [ ] 12. Implement the token-based Theme system for event retheming
   - [ ] 12.1 Create the canonical Theme file defining CSS custom properties on `:root` for colors, typography, spacing, decorative imagery, and icons; icon tokens such as `--icon-favorite` hold FontAwesome 7 Free identifiers (Favorite defaulting to `fa-regular fa-star`); wire the file as the single active Theme import in the global stylesheet
