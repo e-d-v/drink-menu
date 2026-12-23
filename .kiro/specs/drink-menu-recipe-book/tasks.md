@@ -260,7 +260,7 @@ Implement the drink menu and recipe book web application incrementally: database
     - **Validates: Requirements 12.1, 12.2**
 
 - [ ] 10. Implement admin Angular components
-  - [ ] 10.1 Implement `LoginComponent` — admin login form, store token on success, show error on 401
+  - [x] 10.1 Implement `LoginComponent` — admin login form, store token on success, show error on 401
     - _Requirements: 4.1, 4.2, 4.3_
 
   - [ ] 10.2 Implement `IngredientManagerComponent` — list all ingredients with cabinet toggle and add-ingredient form

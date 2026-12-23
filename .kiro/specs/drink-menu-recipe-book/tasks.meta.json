@@ -651,6 +651,18 @@
         "chatSessionId": "sess_f188def0-2fcc-42cc-aa2a-ee21adbb9ca0",
         "timestamp": 1798044021578
       }
+    ],
+    "10.1 Implement `LoginComponent` — admin login form, store token on success, show error on 401": [
+      {
+        "executionId": "ce4f8aac-eb74-4534-923c-90f8358ae158",
+        "chatSessionId": "sess_1b466ce4-b693-4961-9292-75852178483c",
+        "timestamp": 1798044813078
+      },
+      {
+        "executionId": "ce4f8aac-eb74-4534-923c-90f8358ae158",
+        "chatSessionId": "sess_1b466ce4-b693-4961-9292-75852178483c",
+        "timestamp": 1798044850606
+      }
     ]
   }
 }
