@@ -223,7 +223,7 @@ Implement the drink menu and recipe book web application incrementally: database
     - **Property 2: Drink card renders required fields**
     - **Validates: Requirements 1.3, 1.4**
 
-  - [ ] 9.3 Implement `DrinkMenuComponent` — load drinks on init, render grid of `DrinkCardComponent`
+  - [x] 9.3 Implement `DrinkMenuComponent` — load drinks on init, render grid of `DrinkCardComponent`
     - Client-side sort by ABV ascending/descending
     - Partition the displayed list into Favorite and non-Favorite groups, sort each group by the active sort, and render the Favorite group first (favorites stay pinned under every sort order)
     - Client-side filter by selected ingredients (only cabinet ingredients shown as filter options)

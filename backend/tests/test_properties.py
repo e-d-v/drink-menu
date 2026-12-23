@@ -474,10 +474,12 @@ class TestFavoriteFlagExposure:
         data = client.get("/drinks").json()
         assert len(data) == 1
         assert set(data[0].keys()) == {
-            "id", "name", "image_url", "abv", "is_favorite", "recipe_type"
+            "id", "name", "image_url", "abv", "is_favorite", "recipe_type",
+            "ingredients", "url",
         }
         assert list(data[0].keys()) == [
-            "id", "name", "image_url", "abv", "is_favorite", "recipe_type"
+            "id", "name", "image_url", "abv", "is_favorite", "recipe_type",
+            "ingredients", "url",
         ]
 
     def test_public_drink_detail_includes_is_favorite_true(self, db, client):

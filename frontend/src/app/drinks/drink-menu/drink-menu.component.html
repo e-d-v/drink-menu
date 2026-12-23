@@ -1,0 +1,40 @@
+<section class="drink-menu">
+  <div class="drink-menu__controls">
+    <label class="drink-menu__sort">
+      Sort by ABV
+      <select (change)="setSort($any($event.target).value)" [value]="sortOrder()">
+        <option value="default">Default</option>
+        <option value="abv-asc">Lowest first</option>
+        <option value="abv-desc">Highest first</option>
+      </select>
+    </label>
+
+    <fieldset class="drink-menu__filter">
+      <legend>Ingredients</legend>
+      @for (ingredient of ingredients(); track ingredient.id) {
+        <label class="drink-menu__ingredient">
+          <input
+            type="checkbox"
+            [checked]="selectedIngredients().includes(ingredient.name)"
+            (change)="toggleIngredient(ingredient.name)"
+          />
+          {{ ingredient.name }}
+        </label>
+      }
+    </fieldset>
+  </div>
+
+  @if (loaded() && visibleDrinks().length === 0) {
+    <p class="drink-menu__empty">No drinks available</p>
+  } @else {
+    <ul class="drink-menu__grid">
+      @for (drink of visibleDrinks(); track drink.id) {
+        <li class="drink-menu__item">
+          <button type="button" class="drink-menu__card-button" (click)="openDrink(drink)">
+            <app-drink-card [drink]="drink" />
+          </button>
+        </li>
+      }
+    </ul>
+  }
+</section>

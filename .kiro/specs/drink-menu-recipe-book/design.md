@@ -243,7 +243,9 @@ CREATE TABLE sessions (
   "image_url": "https://example.com/margarita.jpg",
   "abv": 150,
   "is_favorite": true,
-  "recipe_type": "inline"
+  "recipe_type": "inline",
+  "ingredients": ["Tequila", "Triple Sec", "Lime Juice"],
+  "url": null
 }
 ```
 

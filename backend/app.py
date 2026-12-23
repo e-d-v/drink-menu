@@ -234,6 +234,21 @@ def list_drinks():
         cursor = conn.cursor(dictionary=True)
         cursor.execute(query)
         rows = cursor.fetchall()
+        # Ingredient names and the stored link URL let the client filter and
+        # redirect without a second request (Requirements 2.2, 3.3).
+        cursor.execute(
+            """
+            SELECT di.drink_id, i.name
+            FROM drink_ingredients di
+            JOIN ingredients i ON i.id = di.ingredient_id
+            ORDER BY i.name
+            """
+        )
+        names_by_drink: dict = {}
+        for link in cursor.fetchall():
+            names_by_drink.setdefault(link["drink_id"], []).append(link["name"])
+        cursor.execute("SELECT drink_id, url FROM recipes")
+        url_by_drink = {r["drink_id"]: r["url"] for r in cursor.fetchall()}
         cursor.close()
     finally:
         conn.close()
@@ -241,6 +256,8 @@ def list_drinks():
     # Ensure is_favorite is a proper boolean in the response
     for row in rows:
         row["is_favorite"] = bool(row["is_favorite"])
+        row["ingredients"] = names_by_drink.get(row["id"], [])
+        row["url"] = url_by_drink.get(row["id"])
 
     return rows
 

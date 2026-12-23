@@ -70,8 +70,19 @@ describe('DrinkService with drink Mock_Handlers', () => {
         abv: 5,
         is_favorite: false,
         recipe_type: 'link',
+        ingredients: ['Gin'],
+        url: 'http://r/a',
       },
-      { id: 1, name: 'Zed', image_url: null, abv: 10, is_favorite: true, recipe_type: 'inline' },
+      {
+        id: 1,
+        name: 'Zed',
+        image_url: null,
+        abv: 10,
+        is_favorite: true,
+        recipe_type: 'inline',
+        ingredients: ['Gin', 'Lime'],
+        url: null,
+      },
     ]);
   });
 

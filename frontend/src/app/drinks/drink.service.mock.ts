@@ -1,8 +1,9 @@
 import { HttpResponse } from '@angular/common/http';
 import type { MockHandler } from '../core/mock-backend/mock-backend.router';
+import type { MockStore } from '../core/mock-backend/mock-store';
 import type { MockDrink } from '../core/mock-backend/models/mock-drink';
 
-const toListItem = (d: MockDrink): MockDrink => ({
+const toBase = (d: MockDrink): MockDrink => ({
   id: d.id,
   name: d.name,
   image_url: d.image_url,
@@ -11,13 +12,19 @@ const toListItem = (d: MockDrink): MockDrink => ({
   recipe_type: d.recipe_type,
 });
 
+const ingredientNames = (store: MockStore, drinkId: number): string[] =>
+  store.state.drink_ingredients
+    .filter((di) => di.drink_id === drinkId)
+    .map((di) => store.state.ingredients.find((i) => i.id === di.ingredient_id)?.name)
+    .filter((n): n is string => n !== undefined);
+
 /** Mock_Handlers for `DrinkService`. */
 export const mockHandlers: MockHandler[] = [
   {
     method: 'GET',
     pattern: '/drinks',
     handler: ({ request, store }) => {
-      const { drinks, ingredients, drink_ingredients } = store.state;
+      const { drinks, ingredients, drink_ingredients, recipes } = store.state;
       const available = drinks
         .filter((d) => {
           const links = drink_ingredients.filter((di) => di.drink_id === d.id);
@@ -29,7 +36,11 @@ export const mockHandlers: MockHandler[] = [
           );
         })
         .sort((a, b) => a.name.localeCompare(b.name))
-        .map(toListItem);
+        .map((d) => ({
+          ...toBase(d),
+          ingredients: ingredientNames(store, d.id),
+          url: recipes.find((r) => r.drink_id === d.id)?.url ?? null,
+        }));
       return new HttpResponse({ status: 200, url: request.url, body: available });
     },
   },
@@ -58,7 +69,7 @@ export const mockHandlers: MockHandler[] = [
         status: 200,
         url: request.url,
         body: {
-          ...toListItem(drink),
+          ...toBase(drink),
           ingredients: names,
           instructions: recipe?.instructions ?? null,
           url: recipe?.url ?? null,
