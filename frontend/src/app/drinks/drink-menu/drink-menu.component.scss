@@ -13,21 +13,33 @@
 }
 
 .drink-menu__filter {
+  min-width: 0;
   display: flex;
   flex-wrap: wrap;
   gap: var(--spacing-card);
   margin: 0;
 }
 
+.drink-menu__ingredient {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-card);
+}
 .drink-menu__grid {
   display: grid;
-  grid-template-columns: repeat(var(--grid-columns-tablet, 1), minmax(0, 1fr));
+  grid-template-columns: repeat(var(--grid-columns-phone-portrait, 1), minmax(0, 1fr));
   gap: var(--spacing-card);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
+.drink-menu__grid[data-viewport='phone-landscape'] {
+  grid-template-columns: repeat(var(--grid-columns-phone-landscape, 2), minmax(0, 1fr));
+}
+.drink-menu__grid[data-viewport='tablet'] {
+  grid-template-columns: repeat(var(--grid-columns-tablet, 3), minmax(0, 1fr));
+}
 .drink-menu__item {
   min-width: 0;
 }

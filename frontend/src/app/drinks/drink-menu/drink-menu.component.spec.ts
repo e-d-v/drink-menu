@@ -19,7 +19,17 @@ const d = (over: Partial<DrinkListItem>): DrinkListItem => ({
   ...over,
 });
 
+/** jsdom has no matchMedia; report a 1024 px wide portrait viewport (Tablet). */
+function stubMatchMedia(): void {
+  window.matchMedia = ((query: string) => ({
+    matches: query.includes('min-width: 768px') || query.includes('orientation: portrait'),
+    media: query,
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+  })) as unknown as typeof window.matchMedia;
+}
 function setup(drinks: DrinkListItem[]) {
+  stubMatchMedia();
   TestBed.configureTestingModule({
     imports: [DrinkMenuComponent],
     providers: [provideHttpClient(), provideHttpClientTesting()],
@@ -60,6 +70,10 @@ describe('DrinkMenuComponent', () => {
     expect(el.querySelectorAll('app-drink-card').length).toBe(2);
   });
 
+  it('exposes the current viewport classification on the grid for column selection', () => {
+    const { el } = setup([d({ id: 1 })]);
+    expect(el.querySelector('.drink-menu__grid')?.getAttribute('data-viewport')).toBe('tablet');
+  });
   it('shows the empty message when there are no drinks', () => {
     const { el } = setup([]);
     expect(el.querySelector('.drink-menu__empty')?.textContent).toContain('No drinks available');

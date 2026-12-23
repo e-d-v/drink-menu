@@ -307,7 +307,7 @@ Implement the drink menu and recipe book web application incrementally: database
     - Write the `ViewportService` boundary unit tests and the Playwright viewport tests described in the Testing Strategy (390 by 700 portrait, 700 by 390 landscape, 1024 by 1366 iPad, and the rotation test)
     - _Requirements: 15.1_
 
-  - [ ] 11.3 Apply Responsive CSS to Public_Pages
+  - [x] 11.3 Apply Responsive CSS to Public_Pages
     - Apply responsive CSS to Public_Pages: `styles/layout.css` holds the 576 px and 768 px media queries, and column counts come from the `--grid-columns-*` Theme tokens (1 for Phone_Portrait, 2 for Phone_Landscape, 3 for Tablet)
     - Apply a shared control style with a minimum 44 by 44 CSS px touch target to sort, filter, and navigation controls on Public_Pages, and prevent horizontal scrollin
     - Make `DrinkMenuComponent` use the column count for the current classification, and keep sort and filter state when the layout reflows on rotation
@@ -315,7 +315,7 @@ Implement the drink menu and recipe book web application incrementally: database
     - Keep Admin_Pages on the iPad and laptop layout; they do not use the viewport classification
   - _Requirements: 15.2, 15.3, 15.4, 15.5, 15.6, 15.7, 15.8, 15.9_
 
- - [ ] 11.4 Ensure all Playwright tests pass
+  - [ ] 11.4 Ensure all Playwright tests pass
     - Ensure all Playwright tests pass, ask the user if questions arise.
 
 - [ ] 12. Implement the token-based Theme system for event retheming

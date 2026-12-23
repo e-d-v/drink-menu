@@ -1,0 +1,65 @@
+/*
+ * Responsive layout for Public_Pages (Requirement 15).
+ * This is the only file that holds media query literals. Column counts come from
+ * the --grid-columns-* Theme tokens. Admin_Pages are not targeted here.
+ *
+ * Classification (matches ViewportService):
+ *   Phone_Portrait:  portrait and width < 576px
+ *   Phone_Landscape: landscape and width < 768px, or portrait and width 576-767px
+ *   Tablet:          width >= 768px
+ */
+
+:root {
+  /* Minimum touch target edge, fixed by Requirement 15.8. */
+  --touch-target-min: 44px;
+
+  /* Recipe detail body columns: one column at Phone_Portrait (15.9). */
+  --detail-columns: 1;
+}
+
+@media (orientation: landscape), (min-width: 576px) {
+  :root {
+    --detail-columns: 2;
+  }
+}
+
+@media (min-width: 768px) {
+  :root {
+    --detail-columns: 2;
+  }
+}
+
+/* Prevent horizontal scrolling on every classification (15.7). */
+html,
+body {
+  max-width: 100%;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+img {
+  max-width: 100%;
+}
+
+/* Shared touch target style for sort, filter, and navigation controls (15.8). */
+.touch-target {
+  min-width: var(--touch-target-min);
+  min-height: var(--touch-target-min);
+}
+
+input.touch-target {
+  width: var(--touch-target-min);
+  height: var(--touch-target-min);
+  margin: 0;
+}
+
+/* Recipe detail body: ingredient list and instructions side by side, or stacked at Phone_Portrait. */
+.recipe-detail__body {
+  display: grid;
+  grid-template-columns: repeat(var(--detail-columns), minmax(0, 1fr));
+  gap: var(--spacing-card);
+}

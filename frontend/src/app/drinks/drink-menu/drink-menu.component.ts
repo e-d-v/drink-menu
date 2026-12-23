@@ -3,6 +3,7 @@ import { Router } from '@angular/router';
 import { ErrorNotificationService } from '../../shared/error-notification/error-notification.service';
 import { IngredientService } from '../../ingredients/ingredient.service';
 import type { Ingredient } from '../../ingredients/models/ingredient';
+import { ViewportService } from '../../layout/viewport.service';
 import { DrinkCardComponent } from '../drink-card/drink-card.component';
 import { DrinkService } from '../drink.service';
 import type { DrinkListItem } from '../models/drink-list-item';
@@ -23,6 +24,7 @@ export class DrinkMenuComponent {
   private readonly document = inject(DOCUMENT);
   private readonly errors = inject(ErrorNotificationService);
 
+  protected readonly viewport = inject(ViewportService).classification;
   protected readonly drinks = signal<DrinkListItem[]>([]);
   protected readonly ingredients = signal<Ingredient[]>([]);
   protected readonly sortOrder = signal<SortOrder>('default');
