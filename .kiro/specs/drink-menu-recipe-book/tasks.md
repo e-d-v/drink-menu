@@ -200,7 +200,7 @@ Implement the drink menu and recipe book web application incrementally: database
     - Example tests check status codes and JSON shapes against the API contract
     - _Requirements: 1.1, 3.1, 14.4, 14.8_
 
-  - [ ] 8.6 Implement `IngredientService` — `GET /ingredients`
+  - [x] 8.6 Implement `IngredientService` — `GET /ingredients`
     - Mock_Handler in `ingredients/ingredient.service.mock.ts` returns cabinet ingredients from the mock store
     - Example tests check status codes and JSON shapes against the API contract
     - _Requirements: 2.2, 14.4, 14.8_
