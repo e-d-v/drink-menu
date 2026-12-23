@@ -1,6 +1,8 @@
 import * as fc from 'fast-check';
 import { TestBed } from '@angular/core/testing';
 import { DrinkCardComponent } from './drink-card.component';
+import { readFileSync } from 'fs';
+import { join } from 'path';
 import { Drink } from '../models/drink';
 
 const nonBlankName = fc.string({ minLength: 1, maxLength: 40 }).filter((s) => s.trim().length > 0);
@@ -69,6 +71,15 @@ describe('DrinkCardComponent', () => {
       expect(icon?.classList.contains('fa-star')).toBe(true);
     });
 
+    it("renders the champagne-glasses icon from the New Year's Eve Theme override", () => {
+      const css = readFileSync(join(process.cwd(), 'src/styles/themes/theme-new-years-eve.css'), 'utf8');
+      const value = /--icon-favorite\s*:\s*([^;]+);/.exec(css)?.[1].trim() ?? '';
+      document.documentElement.style.setProperty('--icon-favorite', value);
+      const icon = render(base).querySelector('.drink-card__favorite');
+      expect(icon?.classList.contains('fa-solid')).toBe(true);
+      expect(icon?.classList.contains('fa-champagne-glasses')).toBe(true);
+    });
+    
     it('omits the icon for a non-favorite drink', () => {
       document.documentElement.style.setProperty('--icon-favorite', '"fa-solid fa-star"');
       expect(render({ ...base, is_favorite: false }).querySelector('.drink-card__favorite')).toBeNull();

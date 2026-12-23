@@ -5,11 +5,11 @@
   transform: translateX(-50%);
   display: flex;
   align-items: center;
-  gap: 0.75rem;
-  padding: 0.75rem 1rem;
+  gap: var(--spacing-card);
+  padding: calc(var(--spacing-card) / 2) var(--spacing-card);
   border-radius: 0.5rem;
-  background: #b00020;
-  color: #fff;
+  background: var(--color-error);
+  color: var(--color-surface);
   z-index: 1000;
 }
 .error-notification__close {

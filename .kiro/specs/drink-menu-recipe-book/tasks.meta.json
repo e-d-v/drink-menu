@@ -877,6 +877,49 @@
         "chatSessionId": "sess_d75e3643-af40-4a75-a472-1f1cf8c2a8f0",
         "timestamp": 1798059602645
       }
+    ],
+    "12.3 Write example-based theming tests: every shipped Theme file defines a value for every canonical token; icon tokens resolve to valid FontAwesome 7 Free identifiers; and a static check fails when component style files contain hard-coded color, font, or spacing literals": [
+      {
+        "executionId": "3e11b323-213a-4926-b4d0-56081ad8fe1e",
+        "chatSessionId": "sess_4168a671-7685-42b2-a24f-06193609c0ed",
+        "timestamp": 1798060500134
+      },
+      {
+        "executionId": "3e11b323-213a-4926-b4d0-56081ad8fe1e",
+        "chatSessionId": "sess_4168a671-7685-42b2-a24f-06193609c0ed",
+        "timestamp": 1798060552388
+      }
+    ],
+    "12.4 Run the full frontend unit and property test suites with only the Theme import switched to the New Year's Eve Theme, confirming all functional tests still pass and the overridden Favorite icon renders": [
+      {
+        "executionId": "cca0657b-f6c4-4844-b591-dde9424e57ea",
+        "chatSessionId": "sess_344b2971-2687-4f9f-ba93-8ce9d74b55f9",
+        "timestamp": 1798061674685
+      },
+      {
+        "executionId": "cca0657b-f6c4-4844-b591-dde9424e57ea",
+        "chatSessionId": "sess_344b2971-2687-4f9f-ba93-8ce9d74b55f9",
+        "timestamp": 1798061697138
+      }
+    ],
+    "12.6 Extend the theming tests: the Theme completeness check covers `--controls-background`; the default Theme value is `transparent`; the New Year's Eve value equals its `--color-surface`": [
+      {
+        "executionId": "59a7d4e4-3877-4158-81ff-cd448d27e121",
+        "chatSessionId": "sess_3cc0bdc2-3ff8-4957-9be1-dde79aa9b1a0",
+        "timestamp": 1798061828566
+      },
+      {
+        "executionId": "59a7d4e4-3877-4158-81ff-cd448d27e121",
+        "chatSessionId": "sess_3cc0bdc2-3ff8-4957-9be1-dde79aa9b1a0",
+        "timestamp": 1798061842660
+      }
+    ],
+    "12. Implement the token-based Theme system for event retheming": [
+      {
+        "executionId": "59a7d4e4-3877-4158-81ff-cd448d27e121",
+        "chatSessionId": "sess_3cc0bdc2-3ff8-4957-9be1-dde79aa9b1a0",
+        "timestamp": 1798061842693
+      }
     ]
   }
 }

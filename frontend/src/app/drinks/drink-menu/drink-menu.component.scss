@@ -17,7 +17,7 @@
 .drink-menu__sort {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: calc(var(--spacing-card) / 2);
 }
 .drink-menu__sort-button {
   font: inherit;
