@@ -263,7 +263,7 @@ Implement the drink menu and recipe book web application incrementally: database
   - [x] 10.1 Implement `LoginComponent` — admin login form, store token on success, show error on 401
     - _Requirements: 4.1, 4.2, 4.3_
 
-  - [ ] 10.2 Implement `IngredientManagerComponent` — list all ingredients with cabinet toggle and add-ingredient form
+  - [x] 10.2 Implement `IngredientManagerComponent` — list all ingredients with cabinet toggle and add-ingredient form
     - Show inline error if duplicate ingredient name returned (409)
     - _Requirements: 5.1, 5.2, 5.3, 5.4_
 

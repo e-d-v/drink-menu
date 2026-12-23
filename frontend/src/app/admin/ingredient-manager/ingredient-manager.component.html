@@ -1,0 +1,30 @@
+<section class="ingredients">
+  <h1 class="ingredients__title">Ingredients</h1>
+
+  <form class="ingredients__form" [formGroup]="form" novalidate (ngSubmit)="add()">
+    <label class="ingredients__field">
+      <span>New ingredient</span>
+      <input class="ingredients__input" type="text" formControlName="name" maxlength="255" />
+    </label>
+    <button class="ingredients__submit" type="submit" [disabled]="submitting()">Add</button>
+  </form>
+
+  @if (error(); as message) {
+    <p class="ingredients__error" role="alert">{{ message }}</p>
+  }
+
+  <ul class="ingredients__list">
+    @for (ingredient of ingredients(); track ingredient.id) {
+      <li class="ingredients__item">
+        <label class="ingredients__toggle">
+          <input
+            type="checkbox"
+            [checked]="ingredient.in_cabinet"
+            (change)="toggle(ingredient)"
+          />
+          <span class="ingredients__name">{{ ingredient.name }}</span>
+        </label>
+      </li>
+    }
+  </ul>
+</section>

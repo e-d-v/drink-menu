@@ -1,0 +1,72 @@
+.ingredients {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-card);
+  padding: var(--spacing-card);
+  box-sizing: border-box;
+  max-width: 100%;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-family: var(--font-body);
+}
+
+.ingredients__title {
+  margin: 0;
+  font-family: var(--font-display);
+}
+
+.ingredients__form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--spacing-card);
+}
+
+.ingredients__field {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  gap: var(--spacing-card);
+}
+
+.ingredients__input {
+  font: inherit;
+  color: inherit;
+  background: var(--color-background);
+}
+
+.ingredients__submit {
+  font: inherit;
+  background: var(--color-primary);
+  color: var(--color-surface);
+  cursor: pointer;
+}
+
+.ingredients__error {
+  margin: 0;
+  color: var(--color-error, var(--color-primary));
+}
+
+.ingredients__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-card);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ingredients__item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-card);
+  background: var(--color-background);
+}
+
+.ingredients__toggle {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-card);
+  cursor: pointer;
+}

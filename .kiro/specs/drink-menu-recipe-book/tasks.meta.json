@@ -663,6 +663,18 @@
         "chatSessionId": "sess_1b466ce4-b693-4961-9292-75852178483c",
         "timestamp": 1798044850606
       }
+    ],
+    "10.2 Implement `IngredientManagerComponent` — list all ingredients with cabinet toggle and add-ingredient form": [
+      {
+        "executionId": "1408d715-617e-4ae7-8925-b65cee04fd32",
+        "chatSessionId": "sess_2ec2d8dd-eb9f-4152-818e-47f06c6ae6d4",
+        "timestamp": 1798045682535
+      },
+      {
+        "executionId": "1408d715-617e-4ae7-8925-b65cee04fd32",
+        "chatSessionId": "sess_2ec2d8dd-eb9f-4152-818e-47f06c6ae6d4",
+        "timestamp": 1798045725223
+      }
     ]
   }
 }
