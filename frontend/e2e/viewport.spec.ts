@@ -25,6 +25,33 @@ async function expectTouchTargets(page: Page): Promise<void> {
   }
 }
 
+const seed = {
+  drinks: [
+    { id: 1, name: 'Mojito', image_url: null, abv: 100, is_favorite: true, recipe_type: 'inline' },
+    { id: 2, name: 'Negroni', image_url: null, abv: 240, is_favorite: false, recipe_type: 'inline' },
+    { id: 3, name: 'Gin Fizz', image_url: null, abv: 120, is_favorite: false, recipe_type: 'inline' },
+    { id: 4, name: 'Daiquiri', image_url: null, abv: 150, is_favorite: false, recipe_type: 'inline' },
+  ],
+  ingredients: [
+    { id: 1, name: 'Rum', in_cabinet: true },
+    { id: 2, name: 'Gin', in_cabinet: true },
+  ],
+  drink_ingredients: [
+    { drink_id: 1, ingredient_id: 1 },
+    { drink_id: 2, ingredient_id: 2 },
+    { drink_id: 3, ingredient_id: 2 },
+    { drink_id: 4, ingredient_id: 1 },
+  ],
+  recipes: [1, 2, 3, 4].map((id) => ({ drink_id: id, instructions: 'Mix', url: null })),
+  sessions: [],
+};
+
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript((data) => {
+    localStorage.setItem('drink-menu-mock-store', JSON.stringify(data));
+  }, seed);
+});
+
 const sizes = [
   { name: 'Phone_Portrait', width: 390, height: 700, columns: 1 },
   { name: 'Phone_Landscape', width: 700, height: 390, columns: 2 },

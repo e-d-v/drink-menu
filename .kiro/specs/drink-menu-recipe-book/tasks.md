@@ -296,7 +296,7 @@ Implement the drink menu and recipe book web application incrementally: database
     - `LoginComponent` stores token on successful login
     - _Requirements: 4.2, 4.3, 4.4, 6.3, 7.3_
 
-- [ ] 11. Wire Angular routes, Theme tokens, and mobile-first styles
+- [x] 11. Wire Angular routes, Theme tokens, and mobile-first styles
   - [x] 11.1 Implement Routing
     - Register all routes: `/`, `/drink/:id`, `/admin/login`, `/admin/ingredients`, `/admin/recipes`, `/admin/recipes/new`, `/admin/recipes/:id/edit`
     - Apply `AuthGuard` to all `/admin/*` routes except `/admin/login`
@@ -315,7 +315,7 @@ Implement the drink menu and recipe book web application incrementally: database
     - Keep Admin_Pages on the iPad and laptop layout; they do not use the viewport classification
   - _Requirements: 15.2, 15.3, 15.4, 15.5, 15.6, 15.7, 15.8, 15.9_
 
-  - [ ] 11.4 Ensure all Playwright tests pass
+  - [x] 11.4 Ensure all Playwright tests pass
     - Ensure all Playwright tests pass, ask the user if questions arise.
 
 - [ ] 12. Implement the token-based Theme system for event retheming
