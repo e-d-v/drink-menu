@@ -12,6 +12,8 @@
   --color-surface: #ffffff;
   --color-text: #2b2220;
   --color-error: #b00020;
+  /* Controls panel (Ingredients filter + ABV sort); transparent turns the panel background off */
+  --controls-background: transparent;
 
   /* Typography */
   --font-display: Georgia, 'Times New Roman', serif;

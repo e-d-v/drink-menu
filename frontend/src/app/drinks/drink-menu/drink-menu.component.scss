@@ -10,6 +10,8 @@
   flex-wrap: wrap;
   gap: var(--spacing-card);
   margin-bottom: var(--spacing-card);
+  padding: var(--spacing-card);
+  background: var(--controls-background);
 }
 
 .drink-menu__sort {

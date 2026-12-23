@@ -1,0 +1,35 @@
+/*
+ * New Year's Eve event Theme (Requirements 11.2, 11.3).
+ * Duplicate of theme-default.css with every token redefined for the event.
+ * Token names must match the canonical Theme exactly.
+ *
+ * Icon tokens hold FontAwesome 7 Free identifiers as quoted strings.
+ */
+:root {
+  /* Colors */
+  --color-primary: #d4af37;
+  --color-background: none;
+  --color-surface: #161d3d;
+  --color-text: #f5f1e6;
+  --color-error: #ff6b81;
+  /* Controls panel: same color as --color-surface (Drink card color) */
+  --controls-background: #161d3d;
+
+  /* Typography */
+  --font-display: 'Playfair Display', Georgia, 'Times New Roman', serif;
+  --font-body: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+
+  /* Spacing */
+  --spacing-card: 1.25rem;
+
+  /* Layout: grid columns per viewport classification (Requirement 15) */
+  --grid-columns-phone-portrait: 1;
+  --grid-columns-phone-landscape: 2;
+  --grid-columns-tablet: 3;
+
+  /* Decorative imagery */
+  --decor-background-image: url('https://upload.wikimedia.org/wikipedia/commons/3/34/Canada_Day_2016_Fireworks_%2827929885402%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=original');
+
+  /* Icons (FontAwesome 7 Free identifiers) */
+  --icon-favorite: 'fa-solid fa-champagne-glasses';
+}

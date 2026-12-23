@@ -843,6 +843,40 @@
         "chatSessionId": "sess_f04a8a3a-22d2-488a-807d-6892f2a79473",
         "timestamp": 1798056462535
       }
+    ],
+    "12.2 Create the New Year's Eve event Theme that redefines every canonical token with event-specific values (including an event-specific `--icon-favorite` such as `fa-solid fa-champagne-glasses`), and write the retheming runbook documenting the duplicate-override-build-deploy steps": [
+      {
+        "executionId": "7b8f9901-e110-4f2c-ac68-0ebafc8fd3bb",
+        "chatSessionId": "sess_958933d4-4223-4cf9-9dfa-47d8b524e7e3",
+        "timestamp": 1798058672987
+      },
+      {
+        "executionId": "7b8f9901-e110-4f2c-ac68-0ebafc8fd3bb",
+        "chatSessionId": "sess_958933d4-4223-4cf9-9dfa-47d8b524e7e3",
+        "timestamp": 1798058691203
+      }
+    ],
+    "12.5 Add the `--controls-background` token: define it as `transparent` in `theme-default.css` and as the same color as `--color-surface` in `theme-new-years-eve.css`; apply `background: var(--controls-background)` with `--spacing-card` padding to `.drink-menu__controls` so the Ingredients filter and ABV sort share one panel; add the token to the runbook's token list": [
+      {
+        "executionId": "38d676c2-b66e-4dee-9864-80aba2c50209",
+        "chatSessionId": "sess_d75e3643-af40-4a75-a472-1f1cf8c2a8f0",
+        "timestamp": 1798059325986
+      },
+      {
+        "executionId": "38d676c2-b66e-4dee-9864-80aba2c50209",
+        "chatSessionId": "sess_d75e3643-af40-4a75-a472-1f1cf8c2a8f0",
+        "timestamp": 1798059353581
+      },
+      {
+        "executionId": "369cce04-7b22-42bf-a9a2-c231f7ca8b53",
+        "chatSessionId": "sess_d75e3643-af40-4a75-a472-1f1cf8c2a8f0",
+        "timestamp": 1798059585851
+      },
+      {
+        "executionId": "369cce04-7b22-42bf-a9a2-c231f7ca8b53",
+        "chatSessionId": "sess_d75e3643-af40-4a75-a472-1f1cf8c2a8f0",
+        "timestamp": 1798059602645
+      }
     ]
   }
 }

@@ -322,7 +322,7 @@ Implement the drink menu and recipe book web application incrementally: database
   - [x] 12.1 Create the canonical Theme file defining CSS custom properties on `:root` for colors, typography, spacing, decorative imagery, and icons; icon tokens such as `--icon-favorite` hold FontAwesome 7 Free identifiers (Favorite defaulting to `fa-regular fa-star`); wire the file as the single active Theme import in the global stylesheet
     - _Requirements: 11.1, 13.2_
 
-  - [ ] 12.2 Create the New Year's Eve event Theme that redefines every canonical token with event-specific values (including an event-specific `--icon-favorite` such as `fa-solid fa-champagne-glasses`), and write the retheming runbook documenting the duplicate-override-build-deploy steps
+  - [x] 12.2 Create the New Year's Eve event Theme that redefines every canonical token with event-specific values (including an event-specific `--icon-favorite` such as `fa-solid fa-champagne-glasses`), and write the retheming runbook documenting the duplicate-override-build-deploy steps
     - _Requirements: 11.2, 11.3_
 
   - [ ] 12.3 Write example-based theming tests: every shipped Theme file defines a value for every canonical token; icon tokens resolve to valid FontAwesome 7 Free identifiers; and a static check fails when component style files contain hard-coded color, font, or spacing literals
@@ -330,6 +330,12 @@ Implement the drink menu and recipe book web application incrementally: database
 
   - [ ] 12.4 Run the full frontend unit and property test suites with only the Theme import switched to the New Year's Eve Theme, confirming all functional tests still pass and the overridden Favorite icon renders
     - _Requirements: 11.2, 11.4, 12.4, 13.4_
+
+  - [x] 12.5 Add the `--controls-background` token: define it as `transparent` in `theme-default.css` and as the same color as `--color-surface` in `theme-new-years-eve.css`; apply `background: var(--controls-background)` with `--spacing-card` padding to `.drink-menu__controls` so the Ingredients filter and ABV sort share one panel; add the token to the runbook's token list
+    - _Requirements: 11.2, 11.3, 11.5, 11.6, 11.7_
+
+  - [ ] 12.6 Extend the theming tests: the Theme completeness check covers `--controls-background`; the default Theme value is `transparent`; the New Year's Eve value equals its `--color-surface`
+    - _Requirements: 11.6, 11.7_
 
 - [ ] 13. Final checkpoint — Ensure all tests pass
   - Ensure all Jest unit tests, fast-check property tests, pytest unit tests, and Hypothesis property tests pass, ask the user if questions arise.

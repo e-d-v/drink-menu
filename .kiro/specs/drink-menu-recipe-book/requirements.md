@@ -189,6 +189,8 @@ For local testing without the real API, the Frontend includes a Mock_Backend tha
 3. THE Frontend SHALL ship with a default Theme and a New Year's Eve event Theme that differ only in Theme token values.
 4. WHEN a Theme change is deployed, THE Frontend SHALL preserve all existing functional behavior for browsing, sorting, filtering, recipe viewing, and admin management.
 5. WHERE component styling is authored, THE Frontend SHALL source all color, font, and spacing values from Theme tokens rather than hard-coded values.
+6. THE Frontend SHALL render the Ingredients filter and the ABV sort control together inside one shared panel whose background color is set by a single Theme token, so a Theme can show or hide the panel background by token value alone.
+7. WHEN the panel background token is `transparent`, THE Frontend SHALL render the shared panel with no visible background. THE default Theme SHALL set the token to `transparent`, and THE New Year's Eve Theme SHALL set it to the same color as the Drink cards.
 
 ---
 
