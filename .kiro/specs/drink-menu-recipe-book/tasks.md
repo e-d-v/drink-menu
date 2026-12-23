@@ -195,7 +195,7 @@ Implement the drink menu and recipe book web application incrementally: database
     - **Property 7: Auth guard covers all admin routes**
     - **Validates: Requirements 4.4**
 
-  - [ ] 8.5 Implement `DrinkService` — `GET /drinks`, `GET /drinks/:id`
+  - [x] 8.5 Implement `DrinkService` — `GET /drinks`, `GET /drinks/:id`
     - Mock_Handler in `drinks/drink.service.mock.ts`: `GET /drinks` returns only drinks whose ingredients are all in the mock cabinet; `GET /drinks/:id` returns the detail or 404
     - Example tests check status codes and JSON shapes against the API contract
     - _Requirements: 1.1, 3.1, 14.4, 14.8_
