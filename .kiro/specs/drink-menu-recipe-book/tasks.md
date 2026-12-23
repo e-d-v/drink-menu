@@ -231,7 +231,7 @@ Implement the drink menu and recipe book web application incrementally: database
     - On drink card click, check `recipe_type` from the already-loaded drink list: navigate to `/drink/:id` for `inline` type; redirect browser directly to the stored URL for `link` type (no additional API call needed)
     - _Requirements: 1.1, 2.1, 2.2, 2.3, 2.4, 3.3, 12.1, 12.2_
 
-  - [ ]* 9.4 Write property test for ingredient filter correctness
+  - [x] 9.4 Write property test for ingredient filter correctness
     - **Property 3: Ingredient filter correctness**
     - **Validates: Requirements 2.2**
 

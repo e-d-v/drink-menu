@@ -51,6 +51,10 @@
     "9.2 Write property test for drink card renders required fields": {
       "status": "passed",
       "lastRunTimestamp": 1798040758788
+    },
+    "9.4 Write property test for ingredient filter correctness": {
+      "status": "passed",
+      "lastRunTimestamp": 1798042134465
     }
   },
   "executionHistory": {
@@ -555,6 +559,18 @@
         "executionId": "e52b4b9e-3420-4ff0-a096-ee471f8811e7",
         "chatSessionId": "sess_b2c3a96f-91cc-4316-8bf0-75abf85618ea",
         "timestamp": 1798041095333
+      }
+    ],
+    "9.4 Write property test for ingredient filter correctness": [
+      {
+        "executionId": "effe3f01-ddd6-458e-ac2c-490f2754c083",
+        "chatSessionId": "sess_9a046134-ca7f-49c0-a8a9-edd74854d098",
+        "timestamp": 1798042111924
+      },
+      {
+        "executionId": "effe3f01-ddd6-458e-ac2c-490f2754c083",
+        "chatSessionId": "sess_9a046134-ca7f-49c0-a8a9-edd74854d098",
+        "timestamp": 1798042140783
       }
     ]
   }
