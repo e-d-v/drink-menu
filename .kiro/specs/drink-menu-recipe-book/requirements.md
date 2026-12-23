@@ -4,11 +4,13 @@
 
 An online drink menu and recipe book web application. The system allows any visitor to browse drinks that can currently be made with the ingredients available in the cabinet, with filtering and sorting capabilities. Each drink links to either inline recipe instructions or an external URL. An admin interface (login-protected) allows management of ingredients and recipes.
 
-The frontend is built with Angular v21 compiled to static HTML/CSS/JS, served via cPanel. The backend is a Python 3.11.14 application running as a Python Application on cPanel, backed by a MariaDB 10.6.24 database. The UI is mobile-first, optimized for iPad use.
+The frontend is built with Angular v21 compiled to static HTML/CSS/JS, served via cPanel. The backend is a Python 3.11.14 application running as a Python Application on cPanel, backed by a MariaDB 10.6.24 database. The Public_Pages (the drink menu and recipe detail pages) are designed for iPad and smartphone use in both portrait and landscape orientation. The Admin_Pages are designed for iPad and laptop use and do not need smartphone layouts.
 
 The Frontend's visual styling is centralized in theme tokens so the UI can be rethemed for specific events (for example, a Christmas or New Year's Eve menu) by editing token values only, allowing a themed update to be published in under one hour of work without backend or component-logic changes. The first shipped event Theme is a New Year's Eve Theme, matching the first event after deployment.
 
 All icons rendered by the Frontend, including the Favorite star icon, come from the FontAwesome 7 Free icon set, so event Themes can select any available icon through token changes alone.
+
+For local testing without the real API, the Frontend includes a Mock_Backend that answers API requests from data persisted in browser localStorage. A feature flag and mock admin credentials in the local environment configuration control it. The flag is disabled in production builds.
 
 ## Glossary
 
@@ -27,6 +29,16 @@ All icons rendered by the Frontend, including the Favorite star icon, come from 
 - **Theme**: A named collection of visual styling tokens (colors, typography, spacing, decorative imagery) applied to the Frontend, swappable without changes to component or service code
 - **Favorite**: A Drink flagged by an Admin to highlight it for the current event Theme; Favorite Drinks are pinned to the top of the drink list and rendered with a star icon
 - **FontAwesome_7_Free**: The free tier of the Font Awesome 7 icon library (npm package `@fortawesome/fontawesome-free`), the sole icon source for the Frontend
+- **API_Request**: An HTTP request from the Frontend addressed to the API base URL
+- **Environment_File**: An Angular environment configuration file (for example `environment.ts` or the production environment file) that holds build-time settings, including the Mock_Backend flag
+- **Mock_Backend**: A local-only stand-in for the API that answers API_Requests inside the Frontend from data persisted in browser localStorage, used for local testing and never enabled in production
+- **Mock_Interceptor**: The Angular HTTP interceptor that routes API_Requests to the Mock_Backend when the Mock_Backend flag is enabled
+- **Mock_Handler**: A single Mock_Backend route that answers one HTTP method and path combination
+- **Public_Page**: A Visitor-facing route: the drink menu at `/` and the inline recipe detail at `/drink/:id`
+- **Admin_Page**: Any route under `/admin/*`
+- **Phone_Portrait**: A viewport in portrait orientation with a width less than 576 CSS pixels
+- **Phone_Landscape**: A viewport in landscape orientation with a width less than 768 CSS pixels. A portrait viewport with a width from 576 to 767 CSS pixels also uses the Phone_Landscape column count (two columns).
+- **Tablet**: A viewport with a width of 768 CSS pixels or more
 
 ---
 
@@ -205,3 +217,41 @@ All icons rendered by the Frontend, including the Favorite star icon, come from 
 2. WHERE an icon token is defined in a Theme, THE Frontend SHALL express the token value as a FontAwesome_7_Free icon identifier.
 3. THE Frontend SHALL NOT bundle or reference icon assets from any source other than FontAwesome_7_Free.
 4. WHEN a Theme changes an icon token value to another FontAwesome_7_Free icon identifier, THE Frontend SHALL render the new icon without changes to component code.
+
+---
+
+### Requirement 14: Local Mock Backend
+
+**User Story:** As a developer, I want the Frontend to run against a mock backend during local testing, so that I can exercise every screen without a running API or database.
+
+#### Acceptance Criteria
+
+1. THE Frontend SHALL read the Mock_Backend enable flag and the mock admin credentials from an Environment_File.
+2. WHERE the Mock_Backend flag is enabled, THE Mock_Interceptor SHALL intercept every API_Request whose method and path match a Mock_Handler and route it to the Mock_Backend instead of the network.
+3. WHERE the Mock_Backend flag is disabled, THE Mock_Interceptor SHALL pass every HTTP request to the network unchanged.
+4. WHEN the Mock_Backend answers an API_Request, THE Mock_Backend SHALL return the status codes and JSON shapes defined for the corresponding API endpoint.
+5. IF an API_Request has no Mock_Handler for its method and path, THEN THE Mock_Interceptor SHALL pass the request to the network unchanged.
+6. WHILE the Mock_Backend flag is enabled, THE Mock_Backend SHALL persist its data in browser localStorage so that create, update, and cabinet toggle requests are reflected in subsequent reads, including after a page reload, and SHALL create an empty, valid data store when no stored data exists.
+7. WHILE the Mock_Backend flag is enabled, THE Mock_Backend SHALL return a 401 response for any `/admin/*` request that does not include a Bearer token issued by logging in with the mock admin credentials from the Environment_File.
+8. THE Frontend SHALL implement the Mock_Handler for each API endpoint in the same source module as the service that calls that endpoint.
+9. WHEN a production build is created, THE Frontend SHALL use the production Environment_File in which the Mock_Backend flag is disabled.
+
+---
+
+### Requirement 15: Responsive Public Layout
+
+**User Story:** As a Visitor, I want the drink menu and recipe pages to work on my smartphone in portrait or landscape orientation as well as on my iPad, so that I can browse drinks on whatever device I have.
+
+#### Acceptance Criteria
+
+1. THE Frontend SHALL classify the current viewport as Phone_Portrait, Phone_Landscape, or Tablet using the width and orientation thresholds defined in the Glossary.
+2. WHILE the viewport is Phone_Portrait, THE Frontend SHALL display the drink list on the Public_Page in one column.
+3. WHILE the viewport is Phone_Landscape, THE Frontend SHALL display the drink list on the Public_Page in two columns.
+4. WHILE the viewport is Tablet, THE Frontend SHALL display the drink list on the Public_Page in three columns.
+5. WHEN the viewport changes orientation or width, THE Frontend SHALL reflow the Public_Page to the column count for the new viewport classification.
+6. WHEN the viewport changes orientation or width, THE Frontend SHALL retain the active sort and filter selections.
+7. THE Frontend SHALL render every Public_Page without horizontal scrolling in every viewport classification.
+8. THE Frontend SHALL render every sort, filter, and navigation control on Public_Pages as a touch target at least 44 by 44 CSS pixels.
+9. WHILE the viewport is Phone_Portrait, THE Frontend SHALL display the ingredient list and text instructions of the recipe detail page in a single column.
+
+---

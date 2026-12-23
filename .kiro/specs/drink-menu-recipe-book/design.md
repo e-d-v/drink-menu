@@ -8,7 +8,8 @@ A web application that serves as both a drink menu and recipe book. Visitors bro
 - Frontend: Angular v21, compiled to static HTML/CSS/JS, served via cPanel
 - Backend: Python 3.11.14, REST API running as a Python Application on cPanel
 - Database: MariaDB 10.6.24
-- Primary device: iPad (mobile-first)
+- Public_Pages: responsive for iPad and smartphone, portrait and landscape
+- Admin_Pages: responsive for iPad and laptop only (no smartphone layout)
 
 The frontend communicates with the backend exclusively via a JSON REST API. The backend enforces all data integrity rules. The frontend handles display logic, client-side filtering/sorting, and form validation.
 
@@ -18,15 +19,19 @@ The frontend communicates with the backend exclusively via a JSON REST API. The 
 
 ```mermaid
 graph TD
-    Visitor["Visitor (iPad Browser)"]
-    Admin["Admin (iPad Browser)"]
+    Visitor["Visitor (iPad or smartphone browser)"]
+    Admin["Admin (iPad or laptop browser)"]
     Angular["Angular v21 SPA\n(Static HTML/CSS/JS on cPanel)"]
+    Interceptor["Mock_Interceptor\n(HTTP interceptor)"]
+    Mock["Mock_Backend\n(localStorage-backed, local testing only)"]
     API["Python 3.11.14 REST API\n(cPanel Python Application)"]
     DB["MariaDB 10.6.24"]
 
     Visitor --> Angular
     Admin --> Angular
-    Angular -->|"JSON REST"| API
+    Angular -->|"API_Request"| Interceptor
+    Interceptor -->|"mock flag enabled"| Mock
+    Interceptor -->|"mock flag disabled (production)"| API
     API --> DB
 ```
 
@@ -37,9 +42,35 @@ graph TD
 - Session tokens are stored in the browser's `localStorage` and sent as `Authorization: Bearer <token>` headers on admin requests.
 - Alcohol percentage is stored as an integer (0–1000) in the database and divided by 10 for display in the Frontend (e.g., 150 → 15.0%).
 - Images are stored as URL strings only; no file upload is supported.
+- Public_Pages adapt their layout to the Viewport classification (Phone_Portrait, Phone_Landscape, Tablet) computed in the browser from width and orientation. Column counts are chosen per classification (see Responsive Layout). The API is unaffected because layout is purely presentational.
 - All visual styling is driven by a token-based theming system: a single Theme file defines CSS custom properties on `:root`, and components consume only those variables. Publishing an event theme means duplicating the Theme file, adjusting token values (and optionally decorative asset URLs), rebuilding, and redeploying — with no component, service, or API changes. This keeps the retheming effort within an hour.
 - Favorites are pinned client-side: the API returns an `is_favorite` flag on every drink, and the drink menu partitions the list into Favorite and non-Favorite groups, sorts each group by the active sort, and concatenates the Favorite group first. Sorting therefore never displaces a Favorite Drink from the pinned top section, and no server-side ordering logic is needed.
+- Local testing uses a Mock_Backend inside the Frontend. A single `mockBackend` boolean in the Environment_File decides whether the Mock_Interceptor routes API requests to the mock or forwards them to the real API. The production Environment_File sets it to `false`, and a `fileReplacements` entry in the production build configuration swaps the file in. Mock handler modules are loaded lazily, only when the flag is enabled.
+- Each Mock_Handler lives in the same module as the service that calls its endpoint (for example `drink.service.mock.ts` beside `drink.service.ts`). The mock store, which holds the drinks, ingredients, and sessions persisted in localStorage, is shared, so cabinet toggles affect the mock drink list the same way they affect the real API.
 - The Favorite icon (default star) and every other icon in the Frontend are rendered from FontAwesome 7 Free (`@fortawesome/fontawesome-free`), whose CSS/webfont ships inside the static bundle. Theme icon tokens hold FontAwesome 7 Free icon identifiers (for example `fa-regular fa-star`), so any free icon — such as the New Year's Eve Theme's `fa-solid fa-champagne-glasses` — can be selected by editing token values alone, with no additional icon assets or component changes.
+
+---
+
+## Responsive Layout (Requirement 15)
+
+Public_Pages choose one of three viewport classifications. The classification is computed in the browser from the viewport width and orientation.
+
+| Classification | Condition | Drink list columns | Recipe detail (`/drink/:id`) |
+|----------------|-----------|--------------------|------------------------------|
+| Phone_Portrait | portrait, width < 576 CSS px | 1 | single column (15.9) |
+| Phone_Landscape | landscape, width < 768 CSS px; or portrait, width 576–767 CSS px | 2 | default layout |
+| Tablet | width ≥ 768 CSS px | 3 | default layout |
+
+**Implementation approach:**
+- `ViewportService` (`layout/viewport.service.ts`) exposes a signal with the current classification. It listens to `matchMedia` change events for the three conditions, which fire on both resize and orientation change. It does not poll.
+- Column counts are Theme tokens (`--grid-columns-phone-portrait: 1`, `--grid-columns-phone-landscape: 2`, `--grid-columns-tablet: 3`), so the column plan can be tuned by token edits alone. The user chose these counts "for now", so they are expected to change.
+- Breakpoints (576 px and 768 px) are literal values inside `styles/layout.css` media queries. Media query literals are not color, font, or spacing values, so the hard-coded styling check (Requirement 11.5) allows them only in `layout.css`.
+- `DrinkMenuComponent` reads the signal to choose its column count. Sort and filter state lives in the component and is not reset when the layout reflows (15.6).
+- Touch targets: sort, filter, and navigation controls on Public_Pages get a minimum size of 44 by 44 CSS px through a shared control style that uses spacing tokens (15.8).
+- Horizontal overflow is prevented by the grid and by wrapping long drink names within the card (15.7).
+- Admin_Pages do not use the classification and keep the iPad and laptop layout.
+
+Layout is visual and configuration-driven, so Requirement 15 is verified with example-based browser viewport tests (see Testing Strategy), not property-based tests.
 
 ---
 
@@ -72,6 +103,7 @@ graph TD
 - `RecipeAdminService` — `GET /admin/drinks`, `POST /admin/drinks`, `PUT /admin/drinks/:id`, `DELETE /admin/drinks/:id`
 - `AuthService` — `POST /auth/login`, `POST /auth/logout`, token storage
 - `AuthGuard` — Redirects unauthenticated users to `/admin/login`
+- `ViewportService` — Exposes the current viewport classification (Phone_Portrait, Phone_Landscape, Tablet) from `matchMedia` conditions (Requirement 15.1)
 
 **Theming:**
 - `styles/themes/theme-default.css` — canonical Theme defining the full set of CSS custom properties on `:root` (colors, typography, spacing, decorative imagery, and icons), for example `--color-primary`, `--color-background`, `--color-surface`, `--font-display`, `--spacing-card`, `--decor-background-image`, and `--icon-favorite` whose value is a FontAwesome 7 Free icon identifier defaulting to `fa-regular fa-star`.
@@ -101,6 +133,41 @@ graph TD
 
 **Middleware:**
 - Auth middleware validates `Authorization: Bearer <token>` on all `/admin/*` routes and returns 401 if missing or invalid.
+
+### Mock Backend (Local Testing Only)
+
+**Environment configuration:**
+- `src/environments/environment.ts` (local development): `apiBaseUrl`, `mockBackend: true`, and `mockAdmin: { username, password }`. The local file is never exposed publicly, so plain values are acceptable here.
+- `src/environments/environment.production.ts` (production): `apiBaseUrl` set to the cPanel API URL and `mockBackend: false`. It contains no mock credentials. Production admin credentials stay with the API, as they are today.
+- `angular.json` production configuration uses `fileReplacements` to swap `environment.ts` for `environment.production.ts`.
+
+**Mock_Interceptor** (`mock-backend/mock-backend.interceptor.ts`):
+- Registered with `provideHttpClient(withInterceptors([...]))`. The interceptor factory returns an empty interceptor list when `mockBackend` is `false`, so production requests are never altered (Requirement 14.3).
+- When `mockBackend` is `true`, it checks each request whose URL starts with `apiBaseUrl`. If the method and path (with the base URL removed) match a Mock_Handler, it passes the request to the Mock_Backend router. Otherwise it forwards the request to the network unchanged (Requirement 14.5). Requests to other origins, such as the FontAwesome webfonts, are also passed through unchanged.
+
+**Mock_Backend router** (`mock-backend/mock-backend.router.ts`):
+- Holds an ordered list of Mock_Handlers. Each entry is `{ method, pattern, handler }`, where `pattern` supports `:id` path parameters (for example `/admin/drinks/:id`).
+- Returns an `HttpResponse` built by the matched handler. It never calls `next.handle()` for a matched request (Requirement 14.2).
+- Unmatched API requests never reach the router; the interceptor forwards them to the network (Requirement 14.5).
+
+**Mock store** (`mock-backend/mock-store.ts`):
+- Arrays of drinks, ingredients (with `in_cabinet`), drink ingredient links, recipes, and sessions in the same JSON shapes as the API (see API JSON Shapes).
+- Persisted as one JSON document under a single localStorage key. Writes update the stored document, so data survives page reloads (Requirement 14.6). When the key is absent, the store creates a usable blank object. Clearing the key in browser storage resets the mock.
+- Admin login checks the username and password against `mockAdmin` from the environment file. A successful login creates a static mock session token `mock-session`, which is checked against in every admin mock handler.
+
+**Mock_Handler placement (Requirement 14.8):**
+
+| Service (module) | Mock_Handler module | Endpoints mocked |
+|------------------|---------------------|------------------|
+| `AuthService` (`auth/auth.service.ts`) | `auth/auth.service.mock.ts` | `POST /auth/login`, `POST /auth/logout` |
+| `DrinkService` (`drinks/drink.service.ts`) | `drinks/drink.service.mock.ts` | `GET /drinks`, `GET /drinks/:id` |
+| `IngredientService` (`ingredients/ingredient.service.ts`) | `ingredients/ingredient.service.mock.ts` | `GET /ingredients` |
+| `IngredientAdminService` (`admin/ingredient-admin.service.ts`) | `admin/ingredient-admin.service.mock.ts` | `GET`, `POST /admin/ingredients`, `PATCH /admin/ingredients/:id` |
+| `RecipeAdminService` (`admin/recipe-admin.service.ts`) | `admin/recipe-admin.service.mock.ts` | `GET /admin/drinks`, `POST /admin/drinks`, `PUT /admin/drinks/:id`, `DELETE /admin/drinks/:id` |
+
+Each service module exports its `mockHandlers` array. The router collects these arrays only inside the mock-enabled branch, so production builds never reference them.
+
+**Production behavior:** Production behavior depends only on the `mockBackend` flag (Requirements 14.3 and 14.9). The mock code may remain in the production bundle, but it is never invoked while the flag is `false`.
 
 ---
 
@@ -390,6 +457,38 @@ CREATE TABLE sessions (
 
 ---
 
+### Property 24: Mock routing intercepts every mocked API request
+
+*For any* API request that has a path that matches a registered Mock_Handler (with any HTTP method or body) issued while the Mock_Backend flag is enabled, the Mock_Interceptor should answer the request through the Mock_Backend and should not forward it to the FastAPI backend.
+
+**Validates: Requirements 14.2**
+
+---
+
+### Property 25: Disabled mock passes requests through unchanged
+
+*For any* HTTP request (API or non-API, any method, any body) issued while the Mock_Backend flag is disabled, the Mock_Interceptor should forward the request to the next handler with its method, URL, headers, and body unchanged, and no Mock_Handler should be invoked.
+
+**Validates: Requirements 14.3**
+
+---
+
+### Property 26: Mock write-then-read consistency
+
+*For any* valid drink create or update payload, or any ingredient cabinet toggle, sent to the Mock_Backend, a subsequent read of the affected resource (`GET /drinks/:id`, `GET /admin/drinks`, or `GET /admin/ingredients`) should return the written values, including after the page is reloaded.
+
+**Validates: Requirements 14.6**
+
+---
+
+### Property 27: Mock admin routes require a Bearer token
+
+*For any* request to an `/admin/*` path with a method and body, and with no `Authorization: Bearer` header or with a token not present in the mock sessions, the Mock_Backend should return a 401 response and should not change any mock data.
+
+**Validates: Requirements 14.7**
+
+---
+
 Requirement 11 (Event-Themed UI Retheming), Requirement 13 (Standardized Icon Set), and the rendering criteria of Requirement 12 (12.3 star icon display, 12.4 Theme-token Favorite icon) are intentionally excluded from the property list above. Theming and icon rendering are configuration-driven UI styling, so they are covered by the example-based and static theming tests described in the Testing Strategy section (theme completeness, no hard-coded styling, FontAwesome-only icon compliance, icon token semantics, theme swap isolation, and star-icon component rendering).
 
 ---
@@ -444,6 +543,18 @@ Both unit tests and property-based tests are required. They are complementary:
   - No hard-coded styling: a static check over all component style files fails if it finds literal color, font, or spacing values outside the Theme files (Requirement 11.5).
   - Icon token semantics: each shipped Theme's icon tokens resolve to valid FontAwesome 7 Free icon identifiers, and overriding `--icon-favorite` in the event Theme changes the rendered icon with no component changes (Requirement 13.2, 13.4).
   - Theme swap isolation: changing only the Theme import leaves all component/service unit tests passing, demonstrating unchanged functional behavior (Requirement 11.4).
+- Mock backend (Requirement 14):
+  - Interceptor unit tests: each mocked service's example tests check status codes and JSON shapes against the API contract (14.4).
+  - Admin auth example: `/admin/*` with no token (or a token other than `mock-session`) returns 401 (covered by Property 27 for generated cases).
+  - Co-location static check: each service that calls an endpoint has a sibling `*.mock.ts` exporting its Mock_Handlers, and the router references only those exports (14.8).
+  - Environment check: the production Environment_File sets `mockBackend` to `false` and the production build configuration uses the `fileReplacements` entry (14.1, 14.9).
+  - Persistence: writes survive re-initializing the store from localStorage, and clearing the stored key creates a valid blank object (14.6). Admin login accepts only the `mockAdmin` credentials from the environment file (14.7).
+
+- Responsive layout (Requirement 15), example-based:
+  - `ViewportService` unit tests at boundary widths: 575 and 576 px in portrait, 767 and 768 px in landscape, plus portrait 767 px and 768 px. Each case checks the classification.
+  - Browser viewport tests (Playwright) run at a Phone_Portrait size (390 by 700), a Phone_Landscape size (700 by 390), and an iPad size (1024 by 1366, Tablet). Each test checks the drink list column count, the absence of horizontal scrolling (`document.documentElement.scrollWidth` ≤ `clientWidth`), and that every control has a bounding box of at least 44 by 44 px.
+  - Rotation test: change the viewport from 390 by 700 to 700 by 390 with a sort and a filter applied. The test checks the column count changes to 2 and the sort and filter selections remain.
+  - Recipe detail test: at 390 by 700, the ingredient list and instructions stack in one column.
 
 **Property-based tests** (fast-check):
 - Minimum 100 iterations per property test.
@@ -460,6 +571,10 @@ Both unit tests and property-based tests are required. They are complementary:
 | Property 13 | For any recipe form with a missing required field, form is invalid and no HTTP call is made |
 | Property 16 | For any drink, edit form fields are pre-populated with current drink values |
 | Property 22 | For any drink list, favorite flags, and sort selection, favorites come first and each group is sorted internally by the selected order |
+| Property 24 | For any API request with mock enabled and the path mocked, the interceptor answers via the Mock_Backend and never calls the HTTP backend |
+| Property 25 | For any HTTP request with mock disabled, the interceptor forwards it unchanged and invokes no Mock_Handler |
+| Property 26 | For any valid drink or cabinet write sent to the mock, the following read, including after a page reload, returns the written values |
+| Property 27 | For any `/admin/*` request without a valid mock session token, the mock returns 401 and leaves mock data unchanged |
 
 ### Backend Testing (Python — pytest + hypothesis)
 
