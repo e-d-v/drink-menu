@@ -63,6 +63,10 @@
     "9.7 Write property test for newline rendering in instructions": {
       "status": "passed",
       "lastRunTimestamp": 1798043269161
+    },
+    "9.9 Write property test for favorite pinning and group sorting": {
+      "status": "passed",
+      "lastRunTimestamp": 1798044017176
     }
   },
   "executionHistory": {
@@ -615,6 +619,37 @@
         "executionId": "9c44aa0e-202b-4b2c-9251-33cf559de739",
         "chatSessionId": "sess_af1076f4-4ece-4871-b4b9-f4d6d6d5a8d0",
         "timestamp": 1798043274919
+      }
+    ],
+    "9.8 Write unit tests for public-facing components": [
+      {
+        "executionId": "ced1d191-bb67-440b-b05b-a1e992159be7",
+        "chatSessionId": "sess_31a62e22-7c75-4ac3-9955-e38635830be6",
+        "timestamp": 1798043670681
+      },
+      {
+        "executionId": "ced1d191-bb67-440b-b05b-a1e992159be7",
+        "chatSessionId": "sess_31a62e22-7c75-4ac3-9955-e38635830be6",
+        "timestamp": 1798043693031
+      }
+    ],
+    "9. Implement public-facing Angular components": [
+      {
+        "executionId": "ced1d191-bb67-440b-b05b-a1e992159be7",
+        "chatSessionId": "sess_31a62e22-7c75-4ac3-9955-e38635830be6",
+        "timestamp": 1798043693071
+      }
+    ],
+    "9.9 Write property test for favorite pinning and group sorting": [
+      {
+        "executionId": "bbf893ea-04f6-4111-800d-112ef6d91313",
+        "chatSessionId": "sess_f188def0-2fcc-42cc-aa2a-ee21adbb9ca0",
+        "timestamp": 1798044003391
+      },
+      {
+        "executionId": "bbf893ea-04f6-4111-800d-112ef6d91313",
+        "chatSessionId": "sess_f188def0-2fcc-42cc-aa2a-ee21adbb9ca0",
+        "timestamp": 1798044021578
       }
     ]
   }

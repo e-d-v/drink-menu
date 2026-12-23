@@ -3,7 +3,8 @@ import { join } from 'path';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router } from '@angular/router';
 import * as fc from 'fast-check';
-import { of } from 'rxjs';
+import { HttpErrorResponse } from '@angular/common/http';
+import { of, throwError } from 'rxjs';
 import { ErrorNotificationService } from '../../shared/error-notification/error-notification.service';
 import { DrinkService } from '../drink.service';
 import type { DrinkDetail } from '../models/drink-detail';
@@ -89,5 +90,26 @@ describe('RecipeDetailComponent', () => {
       }),
       { numRuns: 100 },
     );
+  });
+
+  it('navigates back to the menu on a 404', () => {
+    const navigate = jest.fn();
+    const show = jest.fn();
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      imports: [RecipeDetailComponent],
+      providers: [
+        {
+          provide: DrinkService,
+          useValue: { getDrink: () => throwError(() => new HttpErrorResponse({ status: 404 })) },
+        },
+        { provide: ActivatedRoute, useValue: { snapshot: { paramMap: { get: () => '999' } } } },
+        { provide: Router, useValue: { navigate } },
+        { provide: ErrorNotificationService, useValue: { show } },
+      ],
+    });
+    TestBed.createComponent(RecipeDetailComponent).detectChanges();
+    expect(navigate).toHaveBeenCalledWith(['/']);
+    expect(show).toHaveBeenCalled();
   });
 });

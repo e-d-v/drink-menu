@@ -1,6 +1,6 @@
 import * as fc from 'fast-check';
 import type { DrinkListItem } from '../models/drink-list-item';
-import { filterByIngredients } from './drink-menu.utils';
+import { filterByIngredients, orderDrinks, type SortOrder } from './drink-menu.utils';
 
 const ingredientName = fc.constantFrom('Tequila', 'Triple Sec', 'Lime Juice', 'Rum', 'Gin', 'Soda', 'Mint');
 
@@ -33,6 +33,44 @@ describe('filterByIngredients', () => {
           expect(result).toEqual(expected);
         },
       ),
+      { numRuns: 100 },
+    );
+  });
+});
+
+describe('orderDrinks', () => {
+  /**
+   * Feature: drink-menu-recipe-book, Property 22: Favorite pinning and group sorting
+   * **Validates: Requirements 12.1, 12.2**
+   */
+  it('Property 22: pins favorites first and sorts each group by the active order', () => {
+    const uniqueDrinks = fc.uniqueArray(drinkArb, { selector: (d) => d.id, maxLength: 25 });
+    const sortOrder = fc.constantFrom<SortOrder>('default', 'abv-asc', 'abv-desc');
+    fc.assert(
+      fc.property(uniqueDrinks, sortOrder, (drinks, order) => {
+        const result = orderDrinks(drinks, order);
+        expect(result).toHaveLength(drinks.length);
+        expect(new Set(result.map((d) => d.id))).toEqual(new Set(drinks.map((d) => d.id)));
+
+        // Every favorite precedes every non-favorite.
+        const firstOther = result.findIndex((d) => !d.is_favorite);
+        if (firstOther !== -1) {
+          expect(result.slice(firstOther).some((d) => d.is_favorite)).toBe(false);
+        }
+
+        // Each group follows the selected sort order.
+        for (const group of [result.filter((d) => d.is_favorite), result.filter((d) => !d.is_favorite)]) {
+          const abvs = group.map((d) => d.abv);
+          if (order === 'abv-asc') {
+            expect(abvs).toEqual([...abvs].sort((a, b) => a - b));
+          } else if (order === 'abv-desc') {
+            expect(abvs).toEqual([...abvs].sort((a, b) => b - a));
+          } else {
+            const inputIds = drinks.filter((d) => d.is_favorite === group[0]?.is_favorite).map((d) => d.id);
+            expect(group.map((d) => d.id)).toEqual(inputIds);
+          }
+        }
+      }),
       { numRuns: 100 },
     );
   });

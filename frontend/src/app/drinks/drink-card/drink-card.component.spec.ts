@@ -48,4 +48,30 @@ describe('DrinkCardComponent', () => {
       { numRuns: 100 },
     );
   });
+
+  describe('favorite star icon', () => {
+    const base: Drink = {
+      id: 1,
+      name: 'Negroni',
+      image_url: null,
+      abv: 200,
+      is_favorite: true,
+      recipe_type: 'inline',
+    };
+
+    afterEach(() => document.documentElement.style.removeProperty('--icon-favorite'));
+
+    it('renders the icon from the --icon-favorite token for a favorite drink', () => {
+      document.documentElement.style.setProperty('--icon-favorite', '"fa-solid fa-star"');
+      const icon = render(base).querySelector('.drink-card__favorite');
+      expect(icon).not.toBeNull();
+      expect(icon?.classList.contains('fa-solid')).toBe(true);
+      expect(icon?.classList.contains('fa-star')).toBe(true);
+    });
+
+    it('omits the icon for a non-favorite drink', () => {
+      document.documentElement.style.setProperty('--icon-favorite', '"fa-solid fa-star"');
+      expect(render({ ...base, is_favorite: false }).querySelector('.drink-card__favorite')).toBeNull();
+    });
+  });
 });

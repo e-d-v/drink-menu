@@ -215,7 +215,7 @@ Implement the drink menu and recipe book web application incrementally: database
     - Mock_Handler in `admin/recipe-admin.service.mock.ts` covers all four endpoints, returns 400 for missing fields and 404 for unknown ids, and writes to the mock store
     - _Requirements: 8.1, 8.3, 8.4, 14.4, 14.8_
 
-- [ ] 9. Implement public-facing Angular components
+- [x] 9. Implement public-facing Angular components
   - [x] 9.1 Implement `DrinkCardComponent` — display drink name, image (or placeholder), ABV (abv / 10), and the Favorite icon rendered from the Theme's `--icon-favorite` FontAwesome 7 Free identifier when `is_favorite` is true
     - _Requirements: 1.3, 1.4, 10.3, 12.3, 12.4, 13.1_
 
@@ -248,14 +248,14 @@ Implement the drink menu and recipe book web application incrementally: database
     - **Property 5: Newline rendering in instructions**
     - **Validates: Requirements 3.2**
 
-  - [ ] 9.8 Write unit tests for public-facing components
+  - [x] 9.8 Write unit tests for public-facing components
     - `DrinkMenuComponent` loads drinks on init and renders empty state when list is empty
     - `DrinkMenuComponent` redirects browser for link-type drinks on card click
     - `DrinkCardComponent` renders the star icon for favorite drinks and omits it for non-favorites
     - `RecipeDetailComponent` navigates back to menu on 404
     - _Requirements: 1.1, 2.4, 3.3, 12.3_
 
-  - [ ]* 9.9 Write property test for favorite pinning and group sorting
+  - [x] 9.9 Write property test for favorite pinning and group sorting
     - **Property 22: Favorite pinning and group sorting**
     - **Validates: Requirements 12.1, 12.2**
 
