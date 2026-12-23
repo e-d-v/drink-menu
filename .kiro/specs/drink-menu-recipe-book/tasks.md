@@ -337,7 +337,7 @@ Implement the drink menu and recipe book web application incrementally: database
   - [x] 12.6 Extend the theming tests: the Theme completeness check covers `--controls-background`; the default Theme value is `transparent`; the New Year's Eve value equals its `--color-surface`
     - _Requirements: 11.6, 11.7_
 
-- [ ] 13. Final checkpoint — Ensure all tests pass
+- [x] 13. Final checkpoint — Ensure all tests pass
   - Ensure all Jest unit tests, fast-check property tests, pytest unit tests, and Hypothesis property tests pass, ask the user if questions arise.
 
 ## Notes
