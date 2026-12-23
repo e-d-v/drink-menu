@@ -105,6 +105,12 @@ Layout is visual and configuration-driven, so Requirement 15 is verified with ex
 - `AuthGuard` — Redirects unauthenticated users to `/admin/login`
 - `ViewportService` — Exposes the current viewport classification (Phone_Portrait, Phone_Landscape, Tablet) from `matchMedia` conditions (Requirement 15.1)
 
+**Component file convention:**
+- Every component uses a separate `.html` template file referenced with `templateUrl`. Inline `template:` in component `.ts` files is not allowed.
+- Each component's template lives beside its `.ts` file with the same base name (for example `app.ts` uses `app.html`, and `error-notification.component.ts` uses `error-notification.component.html`).
+- Every component keeps its styles in a separate `.scss` file referenced with `styleUrl`. Inline `styles:` in component `.ts` files is not allowed.
+- Each component's stylesheet lives beside its `.ts` file with the same base name (for example `error-notification.component.ts` uses `error-notification.component.scss`).
+
 **Theming:**
 - `styles/themes/theme-default.css` — canonical Theme defining the full set of CSS custom properties on `:root` (colors, typography, spacing, decorative imagery, and icons), for example `--color-primary`, `--color-background`, `--color-surface`, `--font-display`, `--spacing-card`, `--decor-background-image`, and `--icon-favorite` whose value is a FontAwesome 7 Free icon identifier defaulting to `fa-regular fa-star`.
 - `styles/themes/theme-new-years-eve.css` — the New Year's Eve event Theme that redefines every token in the canonical set with event-specific values, including an event-specific `--icon-favorite` (`fa-solid fa-champagne-glasses`).

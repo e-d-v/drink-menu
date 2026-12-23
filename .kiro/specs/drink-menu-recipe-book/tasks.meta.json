@@ -311,6 +311,104 @@
         "chatSessionId": "sess_821bd3bb-f8a6-450f-a85b-05f5f115877e",
         "timestamp": 1797967114218
       }
+    ],
+    "7.1 Scaffold Angular v21 app with routing module": [
+      {
+        "executionId": "655094ea-3175-44e4-9d60-20043eb923bb",
+        "chatSessionId": "sess_a48dce71-8fcc-4152-be26-ef1355dd995f",
+        "timestamp": 1797987545428
+      },
+      {
+        "executionId": "655094ea-3175-44e4-9d60-20043eb923bb",
+        "chatSessionId": "sess_a48dce71-8fcc-4152-be26-ef1355dd995f",
+        "timestamp": 1797987747743
+      },
+      {
+        "executionId": "e745a5ce-801e-43af-b0a6-9f9d2d8b9c85",
+        "chatSessionId": "sess_a48dce71-8fcc-4152-be26-ef1355dd995f",
+        "timestamp": 1797988562560
+      },
+      {
+        "executionId": "e745a5ce-801e-43af-b0a6-9f9d2d8b9c85",
+        "chatSessionId": "sess_a48dce71-8fcc-4152-be26-ef1355dd995f",
+        "timestamp": 1797988578783
+      },
+      {
+        "executionId": "99fda806-8076-4206-a148-785626a1a2c3",
+        "chatSessionId": "sess_a48dce71-8fcc-4152-be26-ef1355dd995f",
+        "timestamp": 1797988684586
+      },
+      {
+        "executionId": "99fda806-8076-4206-a148-785626a1a2c3",
+        "chatSessionId": "sess_a48dce71-8fcc-4152-be26-ef1355dd995f",
+        "timestamp": 1797988702918
+      }
+    ],
+    "7.2 Add environment files with the mock backend flag": [
+      {
+        "executionId": "655094ea-3175-44e4-9d60-20043eb923bb",
+        "chatSessionId": "sess_a48dce71-8fcc-4152-be26-ef1355dd995f",
+        "timestamp": 1797987751093
+      },
+      {
+        "executionId": "655094ea-3175-44e4-9d60-20043eb923bb",
+        "chatSessionId": "sess_a48dce71-8fcc-4152-be26-ef1355dd995f",
+        "timestamp": 1797987763213
+      }
+    ],
+    "7.3 Implement Mock_Interceptor, Mock_Backend router, and mock store": [
+      {
+        "executionId": "655094ea-3175-44e4-9d60-20043eb923bb",
+        "chatSessionId": "sess_a48dce71-8fcc-4152-be26-ef1355dd995f",
+        "timestamp": 1797987768123
+      },
+      {
+        "executionId": "655094ea-3175-44e4-9d60-20043eb923bb",
+        "chatSessionId": "sess_a48dce71-8fcc-4152-be26-ef1355dd995f",
+        "timestamp": 1797987816472
+      }
+    ],
+    "7. Set up Angular v21 project structure, environments, and mock backend": [
+      {
+        "executionId": "655094ea-3175-44e4-9d60-20043eb923bb",
+        "chatSessionId": "sess_a48dce71-8fcc-4152-be26-ef1355dd995f",
+        "timestamp": 1797987816530
+      }
+    ],
+    "8.1 Implement `AuthService` — `POST /auth/login`, `POST /auth/logout`, token storage in `localStorage`": [
+      {
+        "executionId": "655094ea-3175-44e4-9d60-20043eb923bb",
+        "chatSessionId": "sess_a48dce71-8fcc-4152-be26-ef1355dd995f",
+        "timestamp": 1797987822556
+      }
+    ],
+    "8.2 Implement `AuthGuard` — redirect to `/admin/login` if no valid token in storage": [
+      {
+        "executionId": "655094ea-3175-44e4-9d60-20043eb923bb",
+        "chatSessionId": "sess_a48dce71-8fcc-4152-be26-ef1355dd995f",
+        "timestamp": 1797987824972
+      }
+    ],
+    "8.5 Implement `DrinkService` — `GET /drinks`, `GET /drinks/:id`": [
+      {
+        "executionId": "655094ea-3175-44e4-9d60-20043eb923bb",
+        "chatSessionId": "sess_a48dce71-8fcc-4152-be26-ef1355dd995f",
+        "timestamp": 1797987827605
+      }
+    ],
+    "8.6 Implement `IngredientService` — `GET /ingredients`": [
+      {
+        "executionId": "655094ea-3175-44e4-9d60-20043eb923bb",
+        "chatSessionId": "sess_a48dce71-8fcc-4152-be26-ef1355dd995f",
+        "timestamp": 1797987829766
+      }
+    ],
+    "8.7 Implement `IngredientAdminService` — `GET /admin/ingredients`, `POST /admin/ingredients`, `PATCH /admin/ingredients/:id`": [
+      {
+        "executionId": "655094ea-3175-44e4-9d60-20043eb923bb",
+        "chatSessionId": "sess_a48dce71-8fcc-4152-be26-ef1355dd995f",
+        "timestamp": 1797987832947
+      }
     ]
   }
 }

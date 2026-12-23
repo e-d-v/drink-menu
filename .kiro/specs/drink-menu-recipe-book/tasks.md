@@ -156,21 +156,21 @@ Implement the drink menu and recipe book web application incrementally: database
 - [x] 6. Backend checkpoint — Ensure all tests pass
   - Ensure all pytest unit tests and Hypothesis property tests pass, ask the user if questions arise.
 
-- [ ] 7. Set up Angular v21 project structure, environments, and mock backend
-  - [ ] 7.1 Scaffold Angular v21 app with routing module
+- [x] 7. Set up Angular v21 project structure, environments, and mock backend
+  - [x] 7.1 Scaffold Angular v21 app with routing module
     - Configure `provideHttpClient()` with an interceptor list (standalone configuration) instead of `HttpClientModule`
     - Add the FontAwesome 7 Free stylesheet and webfonts (`@fortawesome/fontawesome-free`) to the build as the sole icon source
     - Set up Jest for unit tests and fast-check for property-based tests
     - Create shared `ErrorNotificationComponent` for surfacing API errors
     - _Requirements: 4.4, 13.1, 13.3_
 
-  - [ ] 7.2 Add environment files with the mock backend flag
+  - [x] 7.2 Add environment files with the mock backend flag
     - `environment.ts` (local development) with `apiBaseUrl`, `mockBackend: true`, and `mockAdmin: { username, password }`
     - `environment.production.ts` with a placeholder URL and `mockBackend: false`, and no mock credentials
     - Add `fileReplacements` to the production build configuration so the production file replaces `environment.ts`
     - _Requirements: 14.1, 14.9_
 
-  - [ ] 7.3 Implement Mock_Interceptor, Mock_Backend router, and mock store
+  - [x] 7.3 Implement Mock_Interceptor, Mock_Backend router, and mock store
     - Interceptor factory returns no interceptor when `mockBackend` is `false`; when `true`, it dynamically imports the mock modules and routes requests whose URL starts with `apiBaseUrl`
     - Router matches method and path patterns with `:id` parameters; requests with no matching handler are forwarded to the network unchanged
     - Mock store holds data in the API JSON shapes, persisted as one document under a single localStorage key; when the key is absent, it creates an empty, valid store

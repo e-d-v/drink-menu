@@ -1,0 +1,11 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "outDir": "./out-tsc/spec",
+    "module": "CommonJS",
+    "isolatedModules": true,
+    "allowJs": true,
+    "types": ["jest"]
+  },
+  "include": ["src/**/*.d.ts", "src/**/*.spec.ts", "setup-jest.ts"]
+}

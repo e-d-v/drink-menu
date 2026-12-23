@@ -1,0 +1,8 @@
+@if (notifications.message(); as message) {
+  <div class="error-notification" role="alert">
+    <span class="error-notification__text">{{ message }}</span>
+    <button type="button" class="error-notification__close" aria-label="Dismiss" (click)="notifications.clear()">
+      <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+    </button>
+  </div>
+}
