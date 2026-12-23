@@ -1,6 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import * as fc from 'fast-check';
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { IngredientAdminService } from '../ingredient-admin.service';
 import { IngredientManagerComponent } from './ingredient-manager.component';
@@ -8,7 +9,7 @@ import { IngredientManagerComponent } from './ingredient-manager.component';
 describe('IngredientManagerComponent', () => {
   const setup = (svc: Partial<IngredientAdminService>) => {
     TestBed.configureTestingModule({
-      providers: [{ provide: IngredientAdminService, useValue: svc }],
+      providers: [provideRouter([]), { provide: IngredientAdminService, useValue: svc }],
     });
     const fixture = TestBed.createComponent(IngredientManagerComponent);
     fixture.detectChanges();

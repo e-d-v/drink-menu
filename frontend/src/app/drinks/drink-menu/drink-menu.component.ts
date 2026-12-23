@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, DOCUMENT, computed, inject, signal } from '@angular/core';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { ErrorNotificationService } from '../../shared/error-notification/error-notification.service';
 import { IngredientService } from '../../ingredients/ingredient.service';
 import type { Ingredient } from '../../ingredients/models/ingredient';
@@ -25,7 +25,7 @@ const SORT_NAMES: Record<SortOrder, string> = {
 /** Public menu: sortable, filterable grid of drink cards with Favorites pinned first. */
 @Component({
   selector: 'app-drink-menu',
-  imports: [DrinkCardComponent, MultiSelectComponent],
+  imports: [DrinkCardComponent, MultiSelectComponent, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './drink-menu.component.html',
   styleUrl: './drink-menu.component.scss',

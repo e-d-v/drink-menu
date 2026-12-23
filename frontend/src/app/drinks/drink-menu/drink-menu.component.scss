@@ -1,4 +1,8 @@
 .drink-menu {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  min-height: 100dvh;
   padding: var(--spacing-card);
   color: var(--color-text);
   background: var(--color-background);
@@ -39,7 +43,7 @@
   display: grid;
   grid-template-columns: repeat(var(--grid-columns-phone-portrait, 1), minmax(0, 1fr));
   gap: var(--spacing-card);
-  margin: 0;
+  margin: 0 0 var(--spacing-card);
   padding: 0;
   list-style: none;
 }
@@ -69,4 +73,17 @@
 
 .drink-menu__empty {
   font-family: var(--font-display);
+}
+
+.drink-menu__admin {
+  align-self: flex-end;
+  margin-top: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--spacing-card) / 2);
+  padding: calc(var(--spacing-card) / 2) var(--spacing-card);
+  font: inherit;
+  background: var(--color-primary);
+  color: var(--color-surface);
+  text-decoration: none;
 }

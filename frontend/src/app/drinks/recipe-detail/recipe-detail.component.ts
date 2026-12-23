@@ -4,7 +4,7 @@ import { ErrorNotificationService } from '../../shared/error-notification/error-
 import { DrinkService } from '../drink.service';
 import type { DrinkDetail } from '../models/drink-detail';
 
-/** Inline recipe detail: name, image (or placeholder), ABV, ingredients and instructions. */
+/** Inline recipe detail: name, image (if any), ABV, ingredients and instructions. */
 @Component({
   selector: 'app-recipe-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,

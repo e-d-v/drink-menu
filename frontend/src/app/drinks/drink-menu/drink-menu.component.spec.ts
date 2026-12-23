@@ -1,7 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting, HttpTestingController } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { Router } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { environment } from '../../../environments/environment';
 import type { DrinkListItem } from '../models/drink-list-item';
 import { DrinkMenuComponent } from './drink-menu.component';
@@ -32,7 +32,7 @@ function setup(drinks: DrinkListItem[]) {
   stubMatchMedia();
   TestBed.configureTestingModule({
     imports: [DrinkMenuComponent],
-    providers: [provideHttpClient(), provideHttpClientTesting()],
+    providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
   });
   const http = TestBed.inject(HttpTestingController);
   const fixture = TestBed.createComponent(DrinkMenuComponent);

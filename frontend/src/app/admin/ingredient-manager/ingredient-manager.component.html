@@ -1,5 +1,11 @@
 <section class="ingredients">
-  <h1 class="ingredients__title">Ingredients</h1>
+  <header class="ingredients__header">
+    <h1 class="ingredients__title">Ingredients</h1>
+    <a class="ingredients__button ingredients__switch" routerLink="/admin/recipes">
+      <i class="fa-solid fa-book" aria-hidden="true"></i>
+      <span>Recipes</span>
+    </a>
+  </header>
 
   <form class="ingredients__form" [formGroup]="form" novalidate (ngSubmit)="add()">
     <label class="ingredients__field">

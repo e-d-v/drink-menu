@@ -24,17 +24,11 @@
 }
 .recipe-detail__image {
   display: block;
+  align-self: center;
   width: 100%;
+  max-width: 20rem;
   aspect-ratio: 4 / 3;
   object-fit: cover;
-}
-
-.recipe-detail__image--placeholder {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--color-background);
-  color: var(--color-primary);
 }
 
 .recipe-detail__name {

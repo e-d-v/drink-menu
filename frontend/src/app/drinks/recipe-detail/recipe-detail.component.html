@@ -6,14 +6,6 @@
     </button>
     @if (drink.image_url; as imageUrl) {
       <img class="recipe-detail__image" [src]="imageUrl" [alt]="drink.name" />
-    } @else {
-      <div
-        class="recipe-detail__image recipe-detail__image--placeholder"
-        role="img"
-        [attr.aria-label]="drink.name"
-      >
-        <i class="fa-solid fa-martini-glass" aria-hidden="true"></i>
-      </div>
     }
     <h1 class="recipe-detail__name">{{ drink.name }}</h1>
     <p class="recipe-detail__abv">{{ abvPercent() }}% ABV</p>

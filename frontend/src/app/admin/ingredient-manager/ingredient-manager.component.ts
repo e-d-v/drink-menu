@@ -1,6 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import type { Ingredient } from '../../ingredients/models/ingredient';
 import { IngredientAdminService } from '../ingredient-admin.service';
 
@@ -8,7 +9,7 @@ import { IngredientAdminService } from '../ingredient-admin.service';
 @Component({
   selector: 'app-ingredient-manager',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, RouterLink],
   templateUrl: './ingredient-manager.component.html',
   styleUrl: './ingredient-manager.component.scss',
 })

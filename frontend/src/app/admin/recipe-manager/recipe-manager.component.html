@@ -1,10 +1,16 @@
 <section class="recipes">
   <header class="recipes__header">
     <h1 class="recipes__title">Recipes</h1>
-    <a class="recipes__button recipes__new" routerLink="/admin/recipes/new">
-      <i class="fa-solid fa-plus" aria-hidden="true"></i>
-      <span>New recipe</span>
-    </a>
+    <span class="recipes__actions">
+      <a class="recipes__button recipes__switch" routerLink="/admin/ingredients">
+        <i class="fa-solid fa-lemon" aria-hidden="true"></i>
+        <span>Ingredients</span>
+      </a>
+      <a class="recipes__button recipes__new" routerLink="/admin/recipes/new">
+        <i class="fa-solid fa-plus" aria-hidden="true"></i>
+        <span>New recipe</span>
+      </a>
+    </span>
   </header>
 
   <ul class="recipes__list">
