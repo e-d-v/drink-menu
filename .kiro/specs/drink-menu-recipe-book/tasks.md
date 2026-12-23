@@ -340,6 +340,19 @@ Implement the drink menu and recipe book web application incrementally: database
 - [x] 13. Final checkpoint — Ensure all tests pass
   - Ensure all Jest unit tests, fast-check property tests, pytest unit tests, and Hypothesis property tests pass, ask the user if questions arise.
 
+- [ ] 14. Add a WSGI wrapper for the FastAPI API (cPanel Python Application hosting)
+  - [x] 14.1 Create `backend/wsgi.py` exposing a module-level callable named `application`
+    - Wrap the existing FastAPI `app` from `backend/app.py` with the `a2wsgi` ASGI-to-WSGI adapter (`application = ASGIMiddleware(app)`), without modifying `app.py`
+    - Add `a2wsgi` as a pinned dependency in `backend/requirements.txt`
+    - Add a short comment or README note stating that the cPanel Python Application is configured with startup file `wsgi.py` and entry point `application`
+    - _Requirements: none (deployment infrastructure; see Requirements Introduction on cPanel hosting)_
+
+  - [ ] 14.2 Write example-based tests for the WSGI wrapper
+    - `wsgi.application` is importable and callable as a WSGI app (`environ`, `start_response`)
+    - A WSGI `GET /drinks` request through `application` returns the same status code and JSON shape as the same request through the ASGI `app` (use `wsgiref` or `werkzeug`-style test client, with the database access stubbed as in the existing tests)
+    - A WSGI request to an unknown path returns 404
+    - _Requirements: none (deployment infrastructure)_
+
 ## Notes
 
 - Tasks marked with `*` are optional and can be skipped for a faster MVP
@@ -367,9 +380,11 @@ Implement the drink menu and recipe book web application incrementally: database
     { "id": 9, "tasks": ["8.1", "8.2", "8.3", "8.4", "8.5", "8.6", "8.7", "8.8"] },
     { "id": 11, "tasks": ["9.1", "9.2", "9.3", "9.4", "9.5", "9.6", "9.7", "9.8", "9.9"] },
     { "id": 12, "tasks": ["10.1", "10.2", "10.3", "10.4", "10.5", "10.6", "10.7", "10.8"] },
-    { "id": 13, "tasks": ["11"] },
-    { "id": 14, "tasks": ["12.1", "12.2", "12.3", "12.4"] },
-    { "id": 15, "tasks": ["13"] }
+    { "id": 13, "tasks": ["11.1", "11.2", "11.3", "11.4"] },
+    { "id": 14, "tasks": ["12.1", "12.2", "12.3", "12.4", "12.5", "12.6"] },
+    { "id": 15, "tasks": ["13"] },
+    { "id": 16, "tasks": ["14.1"] },
+    { "id": 17, "tasks": ["14.2"] }
   ]
 }
 ```

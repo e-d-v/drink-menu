@@ -1,5 +1,5 @@
 export const environment = {
   production: true,
-  apiBaseUrl: 'https://example.com/api',
+  apiBaseUrl: 'http://evanv.com/drink_menu_api',
   mockBackend: false,
 };

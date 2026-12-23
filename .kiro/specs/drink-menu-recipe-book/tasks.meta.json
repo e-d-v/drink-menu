@@ -932,6 +932,18 @@
         "chatSessionId": "sess_d58e861b-5c01-428f-b10c-926d3a4793c0",
         "timestamp": 1798062018147
       }
+    ],
+    "14.1 Create `backend/wsgi.py` exposing a module-level callable named `application`": [
+      {
+        "executionId": "233ca84e-c2c8-41b9-aedb-067389f0515b",
+        "chatSessionId": "sess_fe37b045-6c37-4f7e-ab54-b12294817acd",
+        "timestamp": 1798063261438
+      },
+      {
+        "executionId": "233ca84e-c2c8-41b9-aedb-067389f0515b",
+        "chatSessionId": "sess_fe37b045-6c37-4f7e-ab54-b12294817acd",
+        "timestamp": 1798063281320
+      }
     ]
   }
 }
