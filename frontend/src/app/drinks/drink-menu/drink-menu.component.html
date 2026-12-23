@@ -1,28 +1,27 @@
 <section class="drink-menu">
-  <div class="drink-menu__controls">
-    <label class="drink-menu__sort">
-      Sort by ABV
-      <select class="touch-target" (change)="setSort($any($event.target).value)" [value]="sortOrder()">
-        <option value="default">Default</option>
-        <option value="abv-asc">Lowest first</option>
-        <option value="abv-desc">Highest first</option>
-      </select>
-    </label>
-
+  <div class="drink-menu__controls" [attr.data-viewport]="viewport()">
     <fieldset class="drink-menu__filter">
       <legend>Ingredients</legend>
-      @for (ingredient of ingredients(); track ingredient.id) {
-        <label class="drink-menu__ingredient">
-          <input
-            type="checkbox"
-            class="touch-target"
-            [checked]="selectedIngredients().includes(ingredient.name)"
-            (change)="toggleIngredient(ingredient.name)"
-          />
-          {{ ingredient.name }}
-        </label>
-      }
+      <app-multi-select
+        [options]="ingredientOptions()"
+        [selected]="selectedIngredients()"
+        searchLabel="Search ingredients"
+        (selectedChange)="setIngredients($event)"
+      />
     </fieldset>
+
+    <div class="drink-menu__sort">
+      <span>Sort by ABV</span>
+      <button
+        type="button"
+        class="drink-menu__sort-button touch-target"
+        [attr.data-sort]="sortOrder()"
+        [attr.aria-label]="sortLabel()"
+        (click)="cycleSort()"
+      >
+        <i [class]="sortIcon()" aria-hidden="true"></i>
+      </button>
+    </div>
   </div>
 
   @if (loaded() && visibleDrinks().length === 0) {

@@ -12,19 +12,27 @@
   margin-bottom: var(--spacing-card);
 }
 
+.drink-menu__sort {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.drink-menu__sort-button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+.drink-menu__controls[data-viewport='phone-portrait'] {
+  flex-direction: column;
+  flex-wrap: nowrap;
+}
 .drink-menu__filter {
   min-width: 0;
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--spacing-card);
   margin: 0;
 }
 
-.drink-menu__ingredient {
-  display: flex;
-  align-items: center;
-  gap: var(--spacing-card);
-}
 .drink-menu__grid {
   display: grid;
   grid-template-columns: repeat(var(--grid-columns-phone-portrait, 1), minmax(0, 1fr));

@@ -1,5 +1,9 @@
 @if (drink(); as drink) {
   <article class="recipe-detail">
+    <button type="button" class="recipe-detail__back touch-target" (click)="backToMenu()">
+      <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
+      <span>Back to menu</span>
+    </button>
     @if (drink.image_url; as imageUrl) {
       <img class="recipe-detail__image" [src]="imageUrl" [alt]="drink.name" />
     } @else {

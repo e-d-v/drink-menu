@@ -79,13 +79,16 @@ test('rotation 390x700 to 700x390 reflows to 2 columns and keeps sort and filter
   await page.locator('.drink-menu__grid').waitFor();
   expect(await columnCount(page)).toBe(1);
 
-  const sort = page.locator('.drink-menu__sort select');
-  const firstFilter = page.locator('.drink-menu__ingredient input').first();
-  await sort.selectOption('abv-desc');
-  await firstFilter.check();
+  const sort = page.locator('.drink-menu__sort-button');
+  const filterInput = page.locator('.drink-menu app-multi-select input');
+  const selectedChips = page.locator('[data-testid=selected-options] li');
+  await sort.click();
+  await sort.click();
+  await filterInput.click();
+  await page.locator('[role=option]').first().click();
 
   await page.setViewportSize({ width: 700, height: 390 });
   await expect.poll(() => columnCount(page)).toBe(2);
-  await expect(sort).toHaveValue('abv-desc');
-  await expect(firstFilter).toBeChecked();
+  await expect(sort).toHaveAttribute('data-sort', 'abv-desc');
+  await expect(selectedChips).toHaveCount(1);
 });

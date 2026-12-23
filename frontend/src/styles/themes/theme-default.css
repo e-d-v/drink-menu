@@ -1,0 +1,33 @@
+/*
+ * Canonical Theme (Requirement 11.1, 13.2).
+ * Defines every design token on :root. Event Themes duplicate this file and
+ * redefine every token. Components consume tokens only (var(--token)).
+ *
+ * Icon tokens hold FontAwesome 7 Free identifiers as quoted strings.
+ */
+:root {
+  /* Colors */
+  --color-primary: #7b2d26;
+  --color-background: #faf6f0;
+  --color-surface: #ffffff;
+  --color-text: #2b2220;
+  --color-error: #b00020;
+
+  /* Typography */
+  --font-display: Georgia, 'Times New Roman', serif;
+  --font-body: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+
+  /* Spacing */
+  --spacing-card: 1rem;
+
+  /* Layout: grid columns per viewport classification (Requirement 15) */
+  --grid-columns-phone-portrait: 1;
+  --grid-columns-phone-landscape: 2;
+  --grid-columns-tablet: 3;
+
+  /* Decorative imagery */
+  --decor-background-image: none;
+
+  /* Icons (FontAwesome 7 Free identifiers) */
+  --icon-favorite: 'fa-solid fa-star';
+}

@@ -1,8 +1,9 @@
 .drink-card {
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
+  align-items: center;
   gap: var(--spacing-card);
-  padding: var(--spacing-card);
+  padding: calc(var(--spacing-card) / 2);
   min-width: 0;
   max-width: 100%;
   box-sizing: border-box;
@@ -13,9 +14,16 @@
 
 .drink-card__image {
   display: block;
-  width: 100%;
-  aspect-ratio: 4 / 3;
-  object-fit: cover;
+  flex: none;
+  width: 3.5rem;
+  height: 3.5rem;
+  object-fit: contain;
+}
+.drink-card__text {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
 }
 
 .drink-card__image--placeholder {

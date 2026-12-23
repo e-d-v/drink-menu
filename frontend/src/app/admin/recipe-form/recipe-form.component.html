@@ -24,62 +24,12 @@
 
   <fieldset class="recipe-form__field recipe-form__fieldset">
     <legend>Ingredients</legend>
-    <div class="recipe-form__multiselect" (focusout)="onMultiselectFocusOut($event)">
-      @if (selectedIngredients().length > 0) {
-        <ul class="recipe-form__chips" data-testid="selected-ingredients">
-          @for (ingredient of selectedIngredients(); track ingredient.id) {
-            <li class="recipe-form__chip">
-              <span>{{ ingredient.name }}</span>
-              <button
-                type="button"
-                class="recipe-form__chip-remove"
-                [attr.aria-label]="'Remove ' + ingredient.name"
-                (click)="toggleIngredient(ingredient.id)"
-              >
-                <i class="fa-solid fa-xmark" aria-hidden="true"></i>
-              </button>
-            </li>
-          }
-        </ul>
-      }
-      <input
-        class="recipe-form__input"
-        type="text"
-        role="combobox"
-        autocomplete="off"
-        placeholder="Search ingredients"
-        aria-label="Search ingredients"
-        aria-controls="ingredient-options"
-        [attr.aria-expanded]="dropdownOpen()"
-        [value]="ingredientSearch()"
-        (focus)="dropdownOpen.set(true)"
-        (input)="onIngredientSearch($event)"
-        (keydown.escape)="dropdownOpen.set(false)"
-      />
-      @if (dropdownOpen()) {
-        <ul class="recipe-form__options" id="ingredient-options" role="listbox" aria-multiselectable="true">
-          @for (ingredient of filteredIngredients(); track ingredient.id) {
-            <li
-              class="recipe-form__option"
-              role="option"
-              tabindex="-1"
-              [attr.aria-selected]="isSelected(ingredient.id)"
-              (mousedown)="$event.preventDefault()"
-              (click)="toggleIngredient(ingredient.id)"
-              (keydown.enter)="toggleIngredient(ingredient.id)"
-            >
-              <i
-                [class]="isSelected(ingredient.id) ? 'fa-solid fa-check' : 'recipe-form__option-blank'"
-                aria-hidden="true"
-              ></i>
-              <span>{{ ingredient.name }}</span>
-            </li>
-          } @empty {
-            <li class="recipe-form__option recipe-form__option--empty">No matching ingredients</li>
-          }
-        </ul>
-      }
-    </div>
+    <app-multi-select
+      [options]="ingredientOptions()"
+      [selected]="selectedIds()"
+      searchLabel="Search ingredients"
+      (selectedChange)="setIngredients($event)"
+    />
     @if (showError('ingredientIds')) {
       <span class="recipe-form__error" role="alert">Select at least one ingredient.</span>
     }

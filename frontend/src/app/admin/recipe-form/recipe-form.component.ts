@@ -11,6 +11,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { DrinkService } from '../../drinks/drink.service';
 import type { DrinkDetail } from '../../drinks/models/drink-detail';
 import type { Ingredient } from '../../ingredients/models/ingredient';
+import { MultiSelectComponent, type MultiSelectOption } from '../../shared/multi-select/multi-select.component';
 import { IngredientAdminService } from '../ingredient-admin.service';
 import type { DrinkInput } from '../models/drink-input';
 import { RecipeAdminService } from '../recipe-admin.service';
@@ -41,7 +42,7 @@ function notBlank(control: AbstractControl<string>): ValidationErrors | null {
 @Component({
   selector: 'app-recipe-form',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, MultiSelectComponent],
   templateUrl: './recipe-form.component.html',
   styleUrl: './recipe-form.component.scss',
 })
@@ -89,41 +90,15 @@ export class RecipeFormComponent {
     });
   }
 
-  protected readonly ingredientSearch = signal('');
-  protected readonly dropdownOpen = signal(false);
-  private readonly selectedIds = signal<number[]>([]);
+  protected readonly selectedIds = signal<number[]>([]);
 
-  protected readonly filteredIngredients = computed(() => {
-    const term = this.ingredientSearch().trim().toLowerCase();
-    return this.ingredients().filter((i) => i.name.toLowerCase().includes(term));
-  });
+  protected readonly ingredientOptions = computed<MultiSelectOption<number>[]>(() =>
+    this.ingredients().map((i) => ({ value: i.id, label: i.name })),
+  );
 
-  protected readonly selectedIngredients = computed(() => {
-    const ids = new Set(this.selectedIds());
-    return this.ingredients().filter((i) => ids.has(i.id));
-  });
-
-  protected onIngredientSearch(event: Event): void {
-    this.ingredientSearch.set((event.target as HTMLInputElement).value);
-    this.dropdownOpen.set(true);
-  }
-
-  /** Closes the dropdown when focus leaves the multiselect. */
-  protected onMultiselectFocusOut(event: FocusEvent): void {
-    const container = event.currentTarget as HTMLElement;
-    if (!container.contains(event.relatedTarget as Node | null)) {
-      this.dropdownOpen.set(false);
-    }
-  }
-
-  protected isSelected(id: number): boolean {
-    return this.selectedIds().includes(id);
-  }
-
-  protected toggleIngredient(id: number): void {
+  protected setIngredients(ids: number[]): void {
     const control = this.form.controls.ingredientIds;
-    const current = control.value;
-    control.setValue(current.includes(id) ? current.filter((i) => i !== id) : [...current, id]);
+    control.setValue(ids);
     control.markAsTouched();
   }
 

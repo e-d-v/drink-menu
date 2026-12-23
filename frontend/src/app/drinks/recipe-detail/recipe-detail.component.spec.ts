@@ -92,6 +92,40 @@ describe('RecipeDetailComponent', () => {
     );
   });
 
+  it('navigates to the menu when the back button is pressed', () => {
+    const navigate = jest.fn();
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      imports: [RecipeDetailComponent],
+      providers: [
+        {
+          provide: DrinkService,
+          useValue: {
+            getDrink: () =>
+              of({
+                id: 1,
+                name: 'Negroni',
+                image_url: null,
+                abv: 200,
+                is_favorite: false,
+                recipe_type: 'inline',
+                ingredients: ['Gin'],
+                instructions: 'Stir',
+                url: null,
+              } as DrinkDetail),
+          },
+        },
+        { provide: ActivatedRoute, useValue: { snapshot: { paramMap: { get: () => '1' } } } },
+        { provide: Router, useValue: { navigate } },
+        { provide: ErrorNotificationService, useValue: { show: jest.fn() } },
+      ],
+    });
+    const fixture = TestBed.createComponent(RecipeDetailComponent);
+    fixture.detectChanges();
+    (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('.recipe-detail__back')!.click();
+    expect(navigate).toHaveBeenCalledWith(['/']);
+  });
+
   it('navigates back to the menu on a 404', () => {
     const navigate = jest.fn();
     const show = jest.fn();

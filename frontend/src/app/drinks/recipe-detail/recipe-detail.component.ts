@@ -31,4 +31,8 @@ export class RecipeDetailComponent {
       },
     });
   }
+
+  protected backToMenu(): void {
+    void this.router.navigate(['/']);
+  }
 }

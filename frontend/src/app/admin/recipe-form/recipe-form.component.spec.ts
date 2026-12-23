@@ -56,10 +56,10 @@ describe('RecipeFormComponent', () => {
     expect(names).toEqual(['Tonic']);
     el.querySelector<HTMLElement>('[role=option]')!.click();
     fixture.detectChanges();
-    expect(el.querySelectorAll('[data-testid=selected-ingredients] li').length).toBe(1);
-    el.querySelector<HTMLButtonElement>('.recipe-form__chip-remove')!.click();
+    expect(el.querySelectorAll('[data-testid=selected-options] li').length).toBe(1);
+    el.querySelector<HTMLButtonElement>('.multi-select__chip-remove')!.click();
     fixture.detectChanges();
-    expect(el.querySelector('[data-testid=selected-ingredients]')).toBeNull();
+    expect(el.querySelector('[data-testid=selected-options]')).toBeNull();
   });
 
   it('does not call the API and shows errors when the form is invalid', () => {
@@ -130,7 +130,7 @@ describe('RecipeFormComponent', () => {
     expect(val('input[formcontrolname=url]').value).toBe('https://example.com/negroni');
     expect(el.querySelector('[data-testid=favorite-toggle] i')!.classList.contains('fa-solid')).toBe(true);
     expect(val('input[value=link]').checked).toBe(true);
-    const chips = el.querySelectorAll('[data-testid=selected-ingredients] li');
+    const chips = el.querySelectorAll('[data-testid=selected-options] li');
     expect(Array.from(chips).map((c) => c.textContent?.trim())).toEqual(['Gin']);
     el.querySelector('form')!.dispatchEvent(new Event('submit'));
     expect(recipes.updateDrink).toHaveBeenCalledWith(7, expect.objectContaining({ abv: 245, is_favorite: true }));
@@ -226,7 +226,7 @@ describe('RecipeFormComponent', () => {
         }
         const star = el.querySelector('[data-testid=favorite-toggle] i')!;
         expect(star.classList.contains('fa-solid')).toBe(drink.is_favorite);
-        const chips = Array.from(el.querySelectorAll('[data-testid=selected-ingredients] li')).map((c) =>
+        const chips = Array.from(el.querySelectorAll('[data-testid=selected-options] li')).map((c) =>
           c.textContent?.trim(),
         );
         expect(chips.sort()).toEqual([...drink.ingredients].sort());

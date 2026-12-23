@@ -81,9 +81,23 @@ describe('DrinkMenuComponent', () => {
 
   it('filters by a selected ingredient and shows the empty state when nothing matches', () => {
     const { fixture, el } = setup([d({ id: 1, ingredients: ['Rum'] })]);
-    (el.querySelector('input[type=checkbox]') as HTMLInputElement).click();
+    (el.querySelector('input[role=combobox]') as HTMLInputElement).dispatchEvent(new Event('focus'));
+    fixture.detectChanges();
+    (el.querySelector('[role=option]') as HTMLElement).click();
     fixture.detectChanges();
     expect(el.querySelector('.drink-menu__empty')).not.toBeNull();
+  });
+
+  it('cycles the sort icon default, ascending, descending, default on each press', () => {
+    const { fixture, el } = setup([d({ id: 1 })]);
+    const button = el.querySelector('.drink-menu__sort-button') as HTMLButtonElement;
+    const icon = () => button.querySelector('i')!.className;
+    expect(icon()).toBe('fa-solid fa-sort');
+    for (const expected of ['fa-solid fa-sort-up', 'fa-solid fa-sort-down', 'fa-solid fa-sort']) {
+      button.click();
+      fixture.detectChanges();
+      expect(icon()).toBe(expected);
+    }
   });
 
   it('navigates to /drink/:id for inline drinks', () => {

@@ -11,6 +11,17 @@
   font-family: var(--font-body);
 }
 
+.recipe-detail__back {
+  align-self: flex-start;
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-card);
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
 .recipe-detail__image {
   display: block;
   width: 100%;

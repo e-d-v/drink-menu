@@ -1,0 +1,56 @@
+<div class="multi-select" (focusout)="onFocusOut($event)">
+  @if (selectedOptions().length > 0) {
+    <ul class="multi-select__chips" data-testid="selected-options">
+      @for (option of selectedOptions(); track option.value) {
+        <li class="multi-select__chip">
+          <span>{{ option.label }}</span>
+          <button
+            type="button"
+            class="multi-select__chip-remove"
+            [attr.aria-label]="'Remove ' + option.label"
+            (click)="toggle(option.value)"
+          >
+            <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+          </button>
+        </li>
+      }
+    </ul>
+  }
+  <input
+    class="multi-select__input"
+    type="text"
+    role="combobox"
+    autocomplete="off"
+    [placeholder]="searchLabel()"
+    [attr.aria-label]="searchLabel()"
+    [attr.aria-controls]="listboxId"
+    [attr.aria-expanded]="open()"
+    [value]="search()"
+    (focus)="open.set(true)"
+    (input)="onSearch($event)"
+    (keydown.escape)="open.set(false)"
+  />
+  @if (open()) {
+    <ul class="multi-select__options" [id]="listboxId" role="listbox" aria-multiselectable="true">
+      @for (option of filteredOptions(); track option.value) {
+        <li
+          class="multi-select__option"
+          role="option"
+          tabindex="-1"
+          [attr.aria-selected]="isSelected(option.value)"
+          (mousedown)="$event.preventDefault()"
+          (click)="toggle(option.value)"
+          (keydown.enter)="toggle(option.value)"
+        >
+          <i
+            [class]="isSelected(option.value) ? 'fa-solid fa-check' : 'multi-select__option-blank'"
+            aria-hidden="true"
+          ></i>
+          <span>{{ option.label }}</span>
+        </li>
+      } @empty {
+        <li class="multi-select__option multi-select__option--empty">No matches</li>
+      }
+    </ul>
+  }
+</div>

@@ -319,7 +319,7 @@ Implement the drink menu and recipe book web application incrementally: database
     - Ensure all Playwright tests pass, ask the user if questions arise.
 
 - [ ] 12. Implement the token-based Theme system for event retheming
-  - [ ] 12.1 Create the canonical Theme file defining CSS custom properties on `:root` for colors, typography, spacing, decorative imagery, and icons; icon tokens such as `--icon-favorite` hold FontAwesome 7 Free identifiers (Favorite defaulting to `fa-regular fa-star`); wire the file as the single active Theme import in the global stylesheet
+  - [x] 12.1 Create the canonical Theme file defining CSS custom properties on `:root` for colors, typography, spacing, decorative imagery, and icons; icon tokens such as `--icon-favorite` hold FontAwesome 7 Free identifiers (Favorite defaulting to `fa-regular fa-star`); wire the file as the single active Theme import in the global stylesheet
     - _Requirements: 11.1, 13.2_
 
   - [ ] 12.2 Create the New Year's Eve event Theme that redefines every canonical token with event-specific values (including an event-specific `--icon-favorite` such as `fa-solid fa-champagne-glasses`), and write the retheming runbook documenting the duplicate-override-build-deploy steps

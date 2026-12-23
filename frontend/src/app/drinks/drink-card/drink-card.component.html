@@ -2,15 +2,25 @@
   @if (drink().image_url; as imageUrl) {
     <img class="drink-card__image" [src]="imageUrl" [alt]="drink().name" />
   } @else {
-    <div class="drink-card__image drink-card__image--placeholder" role="img" [attr.aria-label]="drink().name">
+    <div
+      class="drink-card__image drink-card__image--placeholder"
+      role="img"
+      [attr.aria-label]="drink().name"
+    >
       <i class="fa-solid fa-martini-glass" aria-hidden="true"></i>
     </div>
   }
-  <div class="drink-card__body">
-    <h3 class="drink-card__name">{{ drink().name }}</h3>
-    @if (drink().is_favorite) {
-      <i class="drink-card__favorite {{ favoriteIconClass }}" role="img" aria-label="Favorite"></i>
-    }
+  <div class="drink-card__text">
+    <div class="drink-card__body">
+      <h3 class="drink-card__name">{{ drink().name }}</h3>
+      @if (drink().is_favorite) {
+        <i
+          class="drink-card__favorite {{ favoriteIconClass }}"
+          role="img"
+          aria-label="Favorite"
+        ></i>
+      }
+    </div>
+    <p class="drink-card__abv">{{ abvPercent() }}% ABV</p>
   </div>
-  <p class="drink-card__abv">{{ abvPercent() }}% ABV</p>
 </article>

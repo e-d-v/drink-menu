@@ -1,2 +1,11 @@
 /* You can add global styles to this file, and also import other style files */
+/* Single active Theme import. Switch this line to select an event Theme. */
+@import './styles/themes/theme-default.css';
 @import './styles/layout.css';
+
+body {
+  background-color: var(--color-background);
+  background-image: var(--decor-background-image);
+  color: var(--color-text);
+  font-family: var(--font-body);
+}
