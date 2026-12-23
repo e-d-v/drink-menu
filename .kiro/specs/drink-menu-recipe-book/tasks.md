@@ -259,7 +259,7 @@ Implement the drink menu and recipe book web application incrementally: database
     - **Property 22: Favorite pinning and group sorting**
     - **Validates: Requirements 12.1, 12.2**
 
-- [ ] 10. Implement admin Angular components
+- [x] 10. Implement admin Angular components
   - [x] 10.1 Implement `LoginComponent` — admin login form, store token on success, show error on 401
     - _Requirements: 4.1, 4.2, 4.3_
 
@@ -290,12 +290,11 @@ Implement the drink menu and recipe book web application incrementally: database
     - Show error notification on API error during edit or delete
     - _Requirements: 8.1, 8.4, 8.5_
 
-  - [ ] 10.8 Write unit tests for admin components
+  - [x] 10.8 Write unit tests for admin components
     - `RecipeFormComponent` does not call API when form is invalid
     - `RecipeDetailComponent` navigates to external URL for link-type drinks
     - `LoginComponent` stores token on successful login
     - _Requirements: 4.2, 4.3, 4.4, 6.3, 7.3_
-
 
 - [ ] 11. Wire Angular routes, Theme tokens, and mobile-first styles
   - [ ] 11.1 Implement Routing

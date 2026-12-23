@@ -1,8 +1,9 @@
-import { HttpErrorResponse } from '@angular/common/http';
+import { HttpErrorResponse, provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { of, throwError } from 'rxjs';
-import { AuthService } from '../../auth/auth.service';
+import { AUTH_TOKEN_KEY, AuthService } from '../../auth/auth.service';
 import { LoginComponent } from './login.component';
 
 function setup(login: jest.Mock) {
@@ -52,5 +53,26 @@ describe('LoginComponent', () => {
     const { fill } = setup(login);
     fill('', '');
     expect(login).not.toHaveBeenCalled();
+  });
+
+  it('stores the token on successful login', () => {
+    localStorage.clear();
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      imports: [LoginComponent],
+      providers: [provideHttpClient(), provideHttpClientTesting(), { provide: Router, useValue: { navigate: jest.fn() } }],
+    });
+    const fixture = TestBed.createComponent(LoginComponent);
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    const [user, pass] = Array.from(el.querySelectorAll('input'));
+    user.value = 'admin';
+    user.dispatchEvent(new Event('input'));
+    pass.value = 'pw';
+    pass.dispatchEvent(new Event('input'));
+    el.querySelector('form')!.dispatchEvent(new Event('submit'));
+    TestBed.inject(HttpTestingController).expectOne((r) => r.url.endsWith('/auth/login')).flush({ token: 'abc' });
+    expect(localStorage.getItem(AUTH_TOKEN_KEY)).toBe('abc');
+    expect(TestBed.inject(AuthService).isAuthenticated()).toBe(true);
   });
 });
