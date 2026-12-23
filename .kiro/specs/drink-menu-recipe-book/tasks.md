@@ -187,13 +187,11 @@ Implement the drink menu and recipe book web application incrementally: database
   - [x] 8.2 Implement `AuthGuard` — redirect to `/admin/login` if no valid token in storage
     - _Requirements: 4.4_
 
-  - [ ] 8.3 Write unit tests for AuthService and AuthGuard
+  - [x] 8.3 Write unit tests for AuthService and AuthGuard
     - `AuthGuard` redirects to `/admin/login` when no token is present
-    - `LoginComponent` shows error message on 401 response
-    - `LoginComponent` stores token on successful login
     - _Requirements: 4.2, 4.3, 4.4_
 
-  - [ ]* 8.4 Write property test for auth guard covers all admin routes
+  - [x] 8.4 Write property test for auth guard covers all admin routes
     - **Property 7: Auth guard covers all admin routes**
     - **Validates: Requirements 4.4**
 
@@ -291,7 +289,8 @@ Implement the drink menu and recipe book web application incrementally: database
   - [ ] 10.7 Write unit tests for admin components
     - `RecipeFormComponent` does not call API when form is invalid
     - `RecipeDetailComponent` navigates to external URL for link-type drinks
-    - _Requirements: 6.3, 7.3_
+    - `LoginComponent` stores token on successful login
+    - _Requirements: 4.2, 4.3, 4.4, 6.3, 7.3_
 
   - [ ] 10.8 Implement `RecipeManagerComponent` — list all drinks, link to edit form, confirm-then-delete
     - Show error notification on API error during edit or delete

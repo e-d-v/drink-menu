@@ -43,6 +43,10 @@
     "5.15 Write property test for favorite flag round-trip": {
       "status": "passed",
       "lastRunTimestamp": 1797967108240
+    },
+    "8.4 Write property test for auth guard covers all admin routes": {
+      "status": "passed",
+      "lastRunTimestamp": 1797996481063
     }
   },
   "executionHistory": {
@@ -438,6 +442,30 @@
         "executionId": "655094ea-3175-44e4-9d60-20043eb923bb",
         "chatSessionId": "sess_a48dce71-8fcc-4152-be26-ef1355dd995f",
         "timestamp": 1797987832947
+      }
+    ],
+    "8.3 Write unit tests for AuthService and AuthGuard": [
+      {
+        "executionId": "e9e8f840-cd77-4e98-a30d-4834122144d3",
+        "chatSessionId": "sess_d4e9fcd9-9367-448d-9ef3-3c3145e1edb2",
+        "timestamp": 1797995124886
+      },
+      {
+        "executionId": "e9e8f840-cd77-4e98-a30d-4834122144d3",
+        "chatSessionId": "sess_d4e9fcd9-9367-448d-9ef3-3c3145e1edb2",
+        "timestamp": 1797995145727
+      }
+    ],
+    "8.4 Write property test for auth guard covers all admin routes": [
+      {
+        "executionId": "60498b1a-caac-4eca-86ff-9e19cf869143",
+        "chatSessionId": "sess_41c9ffa1-d8f5-4cae-a7f3-7b6abaf899e2",
+        "timestamp": 1797996469294
+      },
+      {
+        "executionId": "60498b1a-caac-4eca-86ff-9e19cf869143",
+        "chatSessionId": "sess_41c9ffa1-d8f5-4cae-a7f3-7b6abaf899e2",
+        "timestamp": 1797996486733
       }
     ]
   }
