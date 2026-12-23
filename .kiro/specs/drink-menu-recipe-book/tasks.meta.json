@@ -55,6 +55,14 @@
     "9.4 Write property test for ingredient filter correctness": {
       "status": "passed",
       "lastRunTimestamp": 1798042134465
+    },
+    "9.6 Write property test for inline recipe detail renders all fields": {
+      "status": "passed",
+      "lastRunTimestamp": 1798043049821
+    },
+    "9.7 Write property test for newline rendering in instructions": {
+      "status": "passed",
+      "lastRunTimestamp": 1798043269161
     }
   },
   "executionHistory": {
@@ -583,6 +591,30 @@
         "executionId": "97a2ff41-864e-49f6-b073-147775e47876",
         "chatSessionId": "sess_58bcda56-fd07-4abd-bf16-6c330f4c9899",
         "timestamp": 1798042277636
+      }
+    ],
+    "9.6 Write property test for inline recipe detail renders all fields": [
+      {
+        "executionId": "743aa2ca-29f4-4522-bb1f-c29decc7ebec",
+        "chatSessionId": "sess_55d95489-ad0f-4e46-aab3-a02f8de160d0",
+        "timestamp": 1798043032191
+      },
+      {
+        "executionId": "743aa2ca-29f4-4522-bb1f-c29decc7ebec",
+        "chatSessionId": "sess_55d95489-ad0f-4e46-aab3-a02f8de160d0",
+        "timestamp": 1798043055570
+      }
+    ],
+    "9.7 Write property test for newline rendering in instructions": [
+      {
+        "executionId": "9c44aa0e-202b-4b2c-9251-33cf559de739",
+        "chatSessionId": "sess_af1076f4-4ece-4871-b4b9-f4d6d6d5a8d0",
+        "timestamp": 1798043249960
+      },
+      {
+        "executionId": "9c44aa0e-202b-4b2c-9251-33cf559de739",
+        "chatSessionId": "sess_af1076f4-4ece-4871-b4b9-f4d6d6d5a8d0",
+        "timestamp": 1798043274919
       }
     ]
   }

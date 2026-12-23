@@ -240,11 +240,11 @@ Implement the drink menu and recipe book web application incrementally: database
     - Navigate back to menu on 404
     - _Requirements: 3.1, 3.2_
 
-  - [ ]* 9.6 Write property test for inline recipe detail renders all fields
+  - [x] 9.6 Write property test for inline recipe detail renders all fields
     - **Property 4: Inline recipe detail renders all fields**
     - **Validates: Requirements 3.1**
 
-  - [ ]* 9.7 Write property test for newline rendering in instructions
+  - [x] 9.7 Write property test for newline rendering in instructions
     - **Property 5: Newline rendering in instructions**
     - **Validates: Requirements 3.2**
 
