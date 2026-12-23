@@ -271,7 +271,7 @@ Implement the drink menu and recipe book web application incrementally: database
     - **Property 9: Ingredient list renders with cabinet status**
     - **Validates: Requirements 5.1**
 
-  - [ ] 10.4 Implement `RecipeFormComponent` — shared form for add/edit (inline and link types)
+  - [x] 10.4 Implement `RecipeFormComponent` — shared form for add/edit (inline and link types)
     - Fields: name, image URL, ABV, ingredient multi-select, recipe type toggle, instructions/URL, Favorite toggle
     - Client-side validation: all required fields, URL format for link type, multi-line text input for inline type
     - Do not submit if form is invalid; show inline validation errors
@@ -297,17 +297,23 @@ Implement the drink menu and recipe book web application incrementally: database
     - _Requirements: 8.1, 8.4, 8.5_
 
 - [ ] 11. Wire Angular routes, Theme tokens, and mobile-first styles
-  - Register all routes: `/`, `/drink/:id`, `/admin/login`, `/admin/ingredients`, `/admin/recipes`, `/admin/recipes/new`, `/admin/recipes/:id/edit`
-  - Apply `AuthGuard` to all `/admin/*` routes except `/admin/login`
-  - Implement `ViewportService` that classifies the viewport as Phone_Portrait (portrait, width < 576 px), Phone_Landscape (landscape, width < 768 px, or portrait 576–767 px), or Tablet (width ≥ 768 px) using `matchMedia` change events
-  - Apply responsive CSS to Public_Pages: `styles/layout.css` holds the 576 px and 768 px media queries, and column counts come from the `--grid-columns-*` Theme tokens (1 for Phone_Portrait, 2 for Phone_Landscape, 3 for Tablet)
-  - Make `DrinkMenuComponent` use the column count for the current classification, and keep sort and filter state when the layout reflows on rotation
-  - Apply a shared control style with a minimum 44 by 44 CSS px touch target to sort, filter, and navigation controls on Public_Pages, and prevent horizontal scrolling
-  - Make the recipe detail page show the ingredient list and instructions in one column at Phone_Portrait
-  - Keep Admin_Pages on the iPad and laptop layout; they do not use the viewport classification
-  - Write the `ViewportService` boundary unit tests and the Playwright viewport tests described in the Testing Strategy (390 by 700 portrait, 700 by 390 landscape, 1024 by 1366 iPad, and the rotation test)
-  - All styling uses Theme tokens except the media query breakpoints in `layout.css`
-  - _Requirements: 4.4, 11.1, 15.1, 15.2, 15.3, 15.4, 15.5, 15.6, 15.7, 15.8, 15.9_
+  - [ ] 11.1 Implement Routing
+    - Register all routes: `/`, `/drink/:id`, `/admin/login`, `/admin/ingredients`, `/admin/recipes`, `/admin/recipes/new`, `/admin/recipes/:id/edit`
+    - Apply `AuthGuard` to all `/admin/*` routes except `/admin/login`
+    - _Requirements: 4.4_
+
+  - [ ] 11.2 Implement ViewportService
+    - Implement `ViewportService` that classifies the viewport as Phone_Portrait (portrait, width < 576 px), Phone_Landscape (landscape, width < 768 px, or portrait 576–767 px), or Tablet (width ≥ 768 px) using `matchMedia` change events
+    - Write the `ViewportService` boundary unit tests and the Playwright viewport tests described in the Testing Strategy (390 by 700 portrait, 700 by 390 landscape, 1024 by 1366 iPad, and the rotation test)
+    - _Requirements: 15.1_
+
+  - [ ] 11.3 Apply Responsive CSS to Public_Pages
+    - Apply responsive CSS to Public_Pages: `styles/layout.css` holds the 576 px and 768 px media queries, and column counts come from the `--grid-columns-*` Theme tokens (1 for Phone_Portrait, 2 for Phone_Landscape, 3 for Tablet)
+    - Apply a shared control style with a minimum 44 by 44 CSS px touch target to sort, filter, and navigation controls on Public_Pages, and prevent horizontal scrollin
+    - Make `DrinkMenuComponent` use the column count for the current classification, and keep sort and filter state when the layout reflows on rotation
+    - Make the recipe detail page show the ingredient list and instructions in one column at Phone_Portrait
+    - Keep Admin_Pages on the iPad and laptop layout; they do not use the viewport classification
+  - _Requirements: 15.2, 15.3, 15.4, 15.5, 15.6, 15.7, 15.8, 15.9_
 
 - [ ] 12. Implement the token-based Theme system for event retheming
   - [ ] 12.1 Create the canonical Theme file defining CSS custom properties on `:root` for colors, typography, spacing, decorative imagery, and icons; icon tokens such as `--icon-favorite` hold FontAwesome 7 Free identifiers (Favorite defaulting to `fa-regular fa-star`); wire the file as the single active Theme import in the global stylesheet

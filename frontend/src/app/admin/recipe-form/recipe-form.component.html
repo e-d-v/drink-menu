@@ -1,0 +1,139 @@
+<form class="recipe-form" [formGroup]="form" novalidate (ngSubmit)="submit()">
+  <h1 class="recipe-form__title">{{ drinkId() === null ? 'Add recipe' : 'Edit recipe' }}</h1>
+
+  <label class="recipe-form__field">
+    <span>Name</span>
+    <input class="recipe-form__input" type="text" formControlName="name" maxlength="255" />
+    @if (showError('name')) {
+      <span class="recipe-form__error" role="alert">Name is required.</span>
+    }
+  </label>
+
+  <label class="recipe-form__field">
+    <span>Image URL</span>
+    <input class="recipe-form__input" type="text" formControlName="imageUrl" />
+  </label>
+
+  <label class="recipe-form__field">
+    <span>ABV (%)</span>
+    <input class="recipe-form__input" type="number" step="0.1" min="0" max="100" formControlName="abv" />
+    @if (showError('abv')) {
+      <span class="recipe-form__error" role="alert">Enter an ABV between 0 and 100.</span>
+    }
+  </label>
+
+  <fieldset class="recipe-form__field recipe-form__fieldset">
+    <legend>Ingredients</legend>
+    <div class="recipe-form__multiselect" (focusout)="onMultiselectFocusOut($event)">
+      @if (selectedIngredients().length > 0) {
+        <ul class="recipe-form__chips" data-testid="selected-ingredients">
+          @for (ingredient of selectedIngredients(); track ingredient.id) {
+            <li class="recipe-form__chip">
+              <span>{{ ingredient.name }}</span>
+              <button
+                type="button"
+                class="recipe-form__chip-remove"
+                [attr.aria-label]="'Remove ' + ingredient.name"
+                (click)="toggleIngredient(ingredient.id)"
+              >
+                <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+              </button>
+            </li>
+          }
+        </ul>
+      }
+      <input
+        class="recipe-form__input"
+        type="text"
+        role="combobox"
+        autocomplete="off"
+        placeholder="Search ingredients"
+        aria-label="Search ingredients"
+        aria-controls="ingredient-options"
+        [attr.aria-expanded]="dropdownOpen()"
+        [value]="ingredientSearch()"
+        (focus)="dropdownOpen.set(true)"
+        (input)="onIngredientSearch($event)"
+        (keydown.escape)="dropdownOpen.set(false)"
+      />
+      @if (dropdownOpen()) {
+        <ul class="recipe-form__options" id="ingredient-options" role="listbox" aria-multiselectable="true">
+          @for (ingredient of filteredIngredients(); track ingredient.id) {
+            <li
+              class="recipe-form__option"
+              role="option"
+              tabindex="-1"
+              [attr.aria-selected]="isSelected(ingredient.id)"
+              (mousedown)="$event.preventDefault()"
+              (click)="toggleIngredient(ingredient.id)"
+              (keydown.enter)="toggleIngredient(ingredient.id)"
+            >
+              <i
+                [class]="isSelected(ingredient.id) ? 'fa-solid fa-check' : 'recipe-form__option-blank'"
+                aria-hidden="true"
+              ></i>
+              <span>{{ ingredient.name }}</span>
+            </li>
+          } @empty {
+            <li class="recipe-form__option recipe-form__option--empty">No matching ingredients</li>
+          }
+        </ul>
+      }
+    </div>
+    @if (showError('ingredientIds')) {
+      <span class="recipe-form__error" role="alert">Select at least one ingredient.</span>
+    }
+  </fieldset>
+
+  <fieldset class="recipe-form__field recipe-form__fieldset">
+    <legend>Recipe type</legend>
+    <label class="recipe-form__choice">
+      <input type="radio" value="inline" formControlName="recipeType" />
+      <span>Inline instructions</span>
+    </label>
+    <label class="recipe-form__choice">
+      <input type="radio" value="link" formControlName="recipeType" />
+      <span>Link to URL</span>
+    </label>
+  </fieldset>
+
+  @if (form.controls.recipeType.value === 'inline') {
+    <label class="recipe-form__field">
+      <span>Instructions</span>
+      <textarea class="recipe-form__input" rows="6" formControlName="instructions"></textarea>
+      @if (showError('instructions')) {
+        <span class="recipe-form__error" role="alert">Instructions are required.</span>
+      }
+    </label>
+  } @else {
+    <label class="recipe-form__field">
+      <span>Recipe URL</span>
+      <input class="recipe-form__input" type="text" formControlName="url" />
+      @if (showError('url')) {
+        <span class="recipe-form__error" role="alert">
+          {{ form.controls.url.hasError('required') ? 'Recipe URL is required.' : 'Enter a valid http(s) URL.' }}
+        </span>
+      }
+    </label>
+  }
+
+  <button
+    class="recipe-form__favorite"
+    type="button"
+    data-testid="favorite-toggle"
+    [attr.aria-pressed]="form.controls.isFavorite.value"
+    (click)="toggleFavorite()"
+  >
+    <i
+      [class]="form.controls.isFavorite.value ? 'fa-solid fa-star' : 'fa-regular fa-star'"
+      aria-hidden="true"
+    ></i>
+    <span>Favorite</span>
+  </button>
+
+  @if (error(); as message) {
+    <p class="recipe-form__error" role="alert">{{ message }}</p>
+  }
+
+  <button class="recipe-form__submit" type="submit" [disabled]="submitting()">Save</button>
+</form>
