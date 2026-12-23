@@ -1,0 +1,52 @@
+.drink-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-card);
+  padding: var(--spacing-card);
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-family: var(--font-body);
+}
+
+.drink-card__image {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+}
+
+.drink-card__image--placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--color-background);
+  color: var(--color-primary);
+}
+
+.drink-card__body {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--spacing-card);
+  min-width: 0;
+}
+
+.drink-card__name {
+  margin: 0;
+  min-width: 0;
+  font-family: var(--font-display);
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.drink-card__favorite {
+  flex: none;
+  color: var(--color-primary);
+}
+
+.drink-card__abv {
+  margin: 0;
+}

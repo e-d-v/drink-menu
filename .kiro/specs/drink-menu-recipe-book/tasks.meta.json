@@ -516,6 +516,18 @@
         "chatSessionId": "sess_74f0e758-3e0e-4bb2-be5b-82b86ce50593",
         "timestamp": 1797998173855
       }
+    ],
+    "9.1 Implement `DrinkCardComponent` — display drink name, image (or placeholder), ABV (abv / 10), and the Favorite icon rendered from the Theme's `--icon-favorite` FontAwesome 7 Free identifier when `is_favorite` is true": [
+      {
+        "executionId": "e8647f49-f4e1-4013-b988-47695a639fe9",
+        "chatSessionId": "sess_bc2c4587-24df-4543-8ad1-8082cd54c510",
+        "timestamp": 1798040533229
+      },
+      {
+        "executionId": "e8647f49-f4e1-4013-b988-47695a639fe9",
+        "chatSessionId": "sess_bc2c4587-24df-4543-8ad1-8082cd54c510",
+        "timestamp": 1798040558851
+      }
     ]
   }
 }

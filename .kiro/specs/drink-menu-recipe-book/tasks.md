@@ -216,7 +216,7 @@ Implement the drink menu and recipe book web application incrementally: database
     - _Requirements: 8.1, 8.3, 8.4, 14.4, 14.8_
 
 - [ ] 9. Implement public-facing Angular components
-  - [ ] 9.1 Implement `DrinkCardComponent` — display drink name, image (or placeholder), ABV (abv / 10), and the Favorite icon rendered from the Theme's `--icon-favorite` FontAwesome 7 Free identifier when `is_favorite` is true
+  - [x] 9.1 Implement `DrinkCardComponent` — display drink name, image (or placeholder), ABV (abv / 10), and the Favorite icon rendered from the Theme's `--icon-favorite` FontAwesome 7 Free identifier when `is_favorite` is true
     - _Requirements: 1.3, 1.4, 10.3, 12.3, 12.4, 13.1_
 
   - [ ]* 9.2 Write property test for drink card renders required fields
