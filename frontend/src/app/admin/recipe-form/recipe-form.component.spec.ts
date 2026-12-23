@@ -1,3 +1,4 @@
+import * as fc from 'fast-check';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router } from '@angular/router';
 import { of } from 'rxjs';
@@ -133,5 +134,104 @@ describe('RecipeFormComponent', () => {
     expect(Array.from(chips).map((c) => c.textContent?.trim())).toEqual(['Gin']);
     el.querySelector('form')!.dispatchEvent(new Event('submit'));
     expect(recipes.updateDrink).toHaveBeenCalledWith(7, expect.objectContaining({ abv: 245, is_favorite: true }));
+  });
+  /**
+   * Feature: drink-menu-recipe-book, Property 13: Required field validation on recipe forms
+   * **Validates: Requirements 6.3, 7.3**
+   */
+  it('Property 13: Required field validation on recipe forms', () => {
+    const blank = fc.constantFrom('', ' ', '   ', '\t');
+    const text = fc.stringMatching(/^[A-Za-z0-9]{1,20}$/);
+    const scenario = fc.record({
+      recipeType: fc.constantFrom<'inline' | 'link'>('inline', 'link'),
+      name: fc.oneof(text, blank),
+      abv: fc.oneof(fc.integer({ min: 0, max: 100 }).map(String), fc.constant('')),
+      ingredients: fc.subarray(['Gin', 'Tonic']),
+      content: fc.oneof(text, blank),
+    });
+    fc.assert(
+      fc.property(scenario, (s) => {
+        const contentMissing = s.content.trim() === '';
+        const omitted =
+          s.name.trim() === '' || s.abv === '' || s.ingredients.length === 0 || contentMissing;
+        fc.pre(omitted);
+        TestBed.resetTestingModule();
+        const { fixture, recipes, el } = setup();
+        if (s.recipeType === 'link') {
+          el.querySelector<HTMLInputElement>('input[value=link]')!.click();
+          fixture.detectChanges();
+        }
+        type(el, 'input[formcontrolname=name]', s.name);
+        type(el, 'input[formcontrolname=abv]', s.abv);
+        type(
+          el,
+          s.recipeType === 'inline' ? 'textarea' : 'input[formcontrolname=url]',
+          s.recipeType === 'inline' || contentMissing ? s.content : `https://example.com/${s.content}`,
+        );
+        s.ingredients.forEach((n) => pick(fixture, el, n));
+        el.querySelector('form')!.dispatchEvent(new Event('submit'));
+        fixture.detectChanges();
+        expect((fixture.componentInstance as unknown as { form: { invalid: boolean } }).form.invalid).toBe(true);
+        expect(recipes.createDrink).not.toHaveBeenCalled();
+        expect(recipes.updateDrink).not.toHaveBeenCalled();
+      }),
+      { numRuns: 50 },
+    );
+  });
+
+  /**
+   * Feature: drink-menu-recipe-book, Property 16: Edit form pre-population
+   * **Validates: Requirements 8.2**
+   */
+  it('Property 16: Edit form pre-population', () => {
+    const text = fc.stringMatching(/^[A-Za-z0-9]{1,20}$/);
+    const common = {
+      id: fc.integer({ min: 1, max: 10_000 }),
+      name: text,
+      image_url: fc.oneof(fc.constant(null), text.map((t) => `https://img.test/${t}.png`)),
+      abv: fc.integer({ min: 0, max: 1000 }),
+      is_favorite: fc.boolean(),
+      ingredients: fc.subarray(['Gin', 'Tonic'], { minLength: 1 }),
+    };
+    const drinkArb: fc.Arbitrary<DrinkDetail> = fc.oneof(
+      fc.record({
+        ...common,
+        recipe_type: fc.constant<'inline'>('inline'),
+        instructions: fc.array(text, { minLength: 1, maxLength: 3 }).map((l) => l.join('\n')),
+        url: fc.constant(null),
+      }),
+      fc.record({
+        ...common,
+        recipe_type: fc.constant<'link'>('link'),
+        instructions: fc.constant(null),
+        url: text.map((t) => `https://example.com/${t}`),
+      }),
+    );
+
+    fc.assert(
+      fc.property(drinkArb, (drink) => {
+        TestBed.resetTestingModule();
+        const { fixture, el } = setup(String(drink.id), drink);
+        fixture.detectChanges();
+        const input = (s: string) => el.querySelector<HTMLInputElement>(s)!;
+
+        expect(input('input[formcontrolname=name]').value).toBe(drink.name);
+        expect(input('input[formcontrolname=imageUrl]').value).toBe(drink.image_url ?? '');
+        expect(Number(input('input[formcontrolname=abv]').value)).toBe(drink.abv / 10);
+        expect(input(`input[value=${drink.recipe_type}]`).checked).toBe(true);
+        if (drink.recipe_type === 'inline') {
+          expect(el.querySelector<HTMLTextAreaElement>('textarea')!.value).toBe(drink.instructions);
+        } else {
+          expect(input('input[formcontrolname=url]').value).toBe(drink.url);
+        }
+        const star = el.querySelector('[data-testid=favorite-toggle] i')!;
+        expect(star.classList.contains('fa-solid')).toBe(drink.is_favorite);
+        const chips = Array.from(el.querySelectorAll('[data-testid=selected-ingredients] li')).map((c) =>
+          c.textContent?.trim(),
+        );
+        expect(chips.sort()).toEqual([...drink.ingredients].sort());
+      }),
+      { numRuns: 50 },
+    );
   });
 });

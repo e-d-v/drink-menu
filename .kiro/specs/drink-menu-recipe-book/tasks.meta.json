@@ -71,6 +71,14 @@
     "10.3 Write property test for ingredient list renders with cabinet status": {
       "status": "passed",
       "lastRunTimestamp": 1798047012201
+    },
+    "10.5 Write property test for required field validation on recipe forms": {
+      "status": "passed",
+      "lastRunTimestamp": 1798052266308
+    },
+    "10.6 Write property test for edit form pre-population": {
+      "status": "passed",
+      "lastRunTimestamp": 1798052489952
     }
   },
   "executionHistory": {
@@ -707,6 +715,30 @@
         "executionId": "31be00b2-2b55-4bcd-a856-c3daafa108c2",
         "chatSessionId": "sess_3e5e0075-eaef-4c02-8798-7b86d98d6828",
         "timestamp": 1798047457770
+      }
+    ],
+    "10.5 Write property test for required field validation on recipe forms": [
+      {
+        "executionId": "c2332dbd-74ca-48d7-9dc0-5748d781806c",
+        "chatSessionId": "sess_22839aae-fe7e-45c2-a227-18655966be88",
+        "timestamp": 1798052247534
+      },
+      {
+        "executionId": "c2332dbd-74ca-48d7-9dc0-5748d781806c",
+        "chatSessionId": "sess_22839aae-fe7e-45c2-a227-18655966be88",
+        "timestamp": 1798052271573
+      }
+    ],
+    "10.6 Write property test for edit form pre-population": [
+      {
+        "executionId": "e0dc25d7-9156-4711-b985-e2ca6a6cd889",
+        "chatSessionId": "sess_5004f429-0833-473b-b453-42b245cc0dc3",
+        "timestamp": 1798052473582
+      },
+      {
+        "executionId": "e0dc25d7-9156-4711-b985-e2ca6a6cd889",
+        "chatSessionId": "sess_5004f429-0833-473b-b453-42b245cc0dc3",
+        "timestamp": 1798052495726
       }
     ]
   }

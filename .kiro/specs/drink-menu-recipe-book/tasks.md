@@ -273,16 +273,16 @@ Implement the drink menu and recipe book web application incrementally: database
 
   - [x] 10.4 Implement `RecipeFormComponent` — shared form for add/edit (inline and link types)
     - Fields: name, image URL, ABV, ingredient multi-select, recipe type toggle, instructions/URL, Favorite toggle
-    - Client-side validation: all required fields, URL format for link type, multi-line text input for inline type
+    - Client-side validation: all required fields, URL format for link type, multi-line text input for inline types
     - Do not submit if form is invalid; show inline validation errors
     - Pre-populate all fields (including the Favorite toggle) when editing an existing drink
     - _Requirements: 6.1, 6.3, 6.4, 6.5, 7.1, 7.3, 7.4, 7.5, 8.2, 12.5_
 
-  - [ ]* 10.5 Write property test for required field validation on recipe forms
+  - [x] 10.5 Write property test for required field validation on recipe forms
     - **Property 13: Required field validation on recipe forms**
     - **Validates: Requirements 6.3, 7.3**
 
-  - [ ]* 10.6 Write property test for edit form pre-population
+  - [x] 10.6 Write property test for edit form pre-population
     - **Property 16: Edit form pre-population**
     - **Validates: Requirements 8.2**
 
