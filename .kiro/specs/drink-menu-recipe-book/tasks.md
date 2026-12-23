@@ -205,7 +205,7 @@ Implement the drink menu and recipe book web application incrementally: database
     - Example tests check status codes and JSON shapes against the API contract
     - _Requirements: 2.2, 14.4, 14.8_
 
-  - [ ] 8.7 Implement `IngredientAdminService` — `GET /admin/ingredients`, `POST /admin/ingredients`, `PATCH /admin/ingredients/:id`
+  - [x] 8.7 Implement `IngredientAdminService` — `GET /admin/ingredients`, `POST /admin/ingredients`, `PATCH /admin/ingredients/:id`
     - Attach auth header on all calls; handle 401 by triggering logout
     - Mock_Handler in `admin/ingredient-admin.service.mock.ts` covers all three endpoints, returns 409 on a duplicate name and 404 on an unknown id, and writes to the mock store
     - _Requirements: 5.1, 5.2, 5.3, 14.4, 14.8_
