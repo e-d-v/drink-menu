@@ -1,4 +1,5 @@
 import { mockHandlers as ingredientAdminMockHandlers } from '../../admin/ingredient-admin.service.mock';
+import { mockHandlers as recipeAdminMockHandlers } from '../../admin/recipe-admin.service.mock';
 import { mockHandlers as authMockHandlers } from '../../auth/auth.service.mock';
 import { mockHandlers as drinkMockHandlers } from '../../drinks/drink.service.mock';
 import { mockHandlers as ingredientMockHandlers } from '../../ingredients/ingredient.service.mock';
@@ -10,4 +11,5 @@ import { MockHandler } from './mock-backend.router';
  */
 export const mockHandlers: MockHandler[] = [...authMockHandlers, ...drinkMockHandlers, ...ingredientMockHandlers,
   ...ingredientAdminMockHandlers,
+  ...recipeAdminMockHandlers,
 ];

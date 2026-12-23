@@ -177,7 +177,7 @@ Implement the drink menu and recipe book web application incrementally: database
     - Admin login checks the `mockAdmin` credentials from the environment file; admin paths return 401 without a mock session token
     - _Requirements: 14.2, 14.3, 14.5, 14.6, 14.7_
 
-- [ ] 8. Implement Angular services, auth guard, and their Mock_Handlers
+- [x] 8. Implement Angular services, auth guard, and their Mock_Handlers
   - [x] 8.1 Implement `AuthService` — `POST /auth/login`, `POST /auth/logout`, token storage in `localStorage`
     - Store/retrieve token as `Authorization: Bearer <token>` header
     - Mock_Handler in `auth/auth.service.mock.ts`: login succeeds for the `mockAdmin` credentials from the environment file and returns a mock token, returns 401 otherwise; logout removes the mock session
@@ -210,7 +210,7 @@ Implement the drink menu and recipe book web application incrementally: database
     - Mock_Handler in `admin/ingredient-admin.service.mock.ts` covers all three endpoints, returns 409 on a duplicate name and 404 on an unknown id, and writes to the mock store
     - _Requirements: 5.1, 5.2, 5.3, 14.4, 14.8_
 
-  - [ ] 8.8 Implement `RecipeAdminService` — `GET /admin/drinks`, `POST /admin/drinks`, `PUT /admin/drinks/:id`, `DELETE /admin/drinks/:id`
+  - [x] 8.8 Implement `RecipeAdminService` — `GET /admin/drinks`, `POST /admin/drinks`, `PUT /admin/drinks/:id`, `DELETE /admin/drinks/:id`
     - Attach auth header; handle 401 by triggering logout
     - Mock_Handler in `admin/recipe-admin.service.mock.ts` covers all four endpoints, returns 400 for missing fields and 404 for unknown ids, and writes to the mock store
     - _Requirements: 8.1, 8.3, 8.4, 14.4, 14.8_
