@@ -267,7 +267,7 @@ Implement the drink menu and recipe book web application incrementally: database
     - Show inline error if duplicate ingredient name returned (409)
     - _Requirements: 5.1, 5.2, 5.3, 5.4_
 
-  - [ ] 10.3 Write property test for ingredient list renders with cabinet status
+  - [x] 10.3 Write property test for ingredient list renders with cabinet status
     - **Property 9: Ingredient list renders with cabinet status**
     - **Validates: Requirements 5.1**
 

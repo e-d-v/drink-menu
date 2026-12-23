@@ -67,6 +67,10 @@
     "9.9 Write property test for favorite pinning and group sorting": {
       "status": "passed",
       "lastRunTimestamp": 1798044017176
+    },
+    "10.3 Write property test for ingredient list renders with cabinet status": {
+      "status": "passed",
+      "lastRunTimestamp": 1798047012201
     }
   },
   "executionHistory": {
@@ -674,6 +678,18 @@
         "executionId": "1408d715-617e-4ae7-8925-b65cee04fd32",
         "chatSessionId": "sess_2ec2d8dd-eb9f-4152-818e-47f06c6ae6d4",
         "timestamp": 1798045725223
+      }
+    ],
+    "10.3 Write property test for ingredient list renders with cabinet status": [
+      {
+        "executionId": "4b16bd55-b067-4c4d-8de3-9765f23ae1f2",
+        "chatSessionId": "sess_099efd4e-935f-4ca7-b1db-a0efdb88910c",
+        "timestamp": 1798046995404
+      },
+      {
+        "executionId": "4b16bd55-b067-4c4d-8de3-9765f23ae1f2",
+        "chatSessionId": "sess_099efd4e-935f-4ca7-b1db-a0efdb88910c",
+        "timestamp": 1798047017591
       }
     ]
   }

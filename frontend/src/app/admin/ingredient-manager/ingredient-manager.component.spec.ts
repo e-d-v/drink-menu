@@ -1,4 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
+import * as fc from 'fast-check';
 import { TestBed } from '@angular/core/testing';
 import { of, throwError } from 'rxjs';
 import { IngredientAdminService } from '../ingredient-admin.service';
@@ -27,6 +28,35 @@ describe('IngredientManagerComponent', () => {
     expect(boxes.length).toBe(2);
     expect(boxes[0].checked).toBe(true);
     expect(boxes[1].checked).toBe(false);
+  });
+
+  /**
+   * Feature: drink-menu-recipe-book, Property 9: Ingredient list renders with cabinet status
+   * **Validates: Requirements 5.1**
+   */
+  it('Property 9: Ingredient list renders with cabinet status', () => {
+    const ingredientsArb = fc.uniqueArray(
+      fc.record({
+        id: fc.integer({ min: 1, max: 100000 }),
+        name: fc.string({ minLength: 1, maxLength: 40 }).filter((s) => s.trim().length > 0),
+        in_cabinet: fc.boolean(),
+      }),
+      { maxLength: 15, selector: (i) => i.id },
+    );
+    fc.assert(
+      fc.property(ingredientsArb, (list) => {
+        TestBed.resetTestingModule();
+        const f = setup({ getIngredients: () => of(list) });
+        const items = el(f).querySelectorAll('.ingredients__item');
+        expect(items.length).toBe(list.length);
+        list.forEach((ing, idx) => {
+          const box = items[idx].querySelector<HTMLInputElement>('input[type=checkbox]')!;
+          expect(items[idx].querySelector('.ingredients__name')?.textContent).toBe(ing.name);
+          expect(box.checked).toBe(ing.in_cabinet);
+        });
+      }),
+      { numRuns: 50 },
+    );
   });
 
   it('toggles cabinet status via the service', () => {
