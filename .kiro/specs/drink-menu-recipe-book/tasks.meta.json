@@ -572,6 +572,18 @@
         "chatSessionId": "sess_9a046134-ca7f-49c0-a8a9-edd74854d098",
         "timestamp": 1798042140783
       }
+    ],
+    "9.5 Implement `RecipeDetailComponent` — display drink name, image, ABV, ingredient list, and instructions": [
+      {
+        "executionId": "97a2ff41-864e-49f6-b073-147775e47876",
+        "chatSessionId": "sess_58bcda56-fd07-4abd-bf16-6c330f4c9899",
+        "timestamp": 1798042247065
+      },
+      {
+        "executionId": "97a2ff41-864e-49f6-b073-147775e47876",
+        "chatSessionId": "sess_58bcda56-fd07-4abd-bf16-6c330f4c9899",
+        "timestamp": 1798042277636
+      }
     ]
   }
 }

@@ -235,7 +235,7 @@ Implement the drink menu and recipe book web application incrementally: database
     - **Property 3: Ingredient filter correctness**
     - **Validates: Requirements 2.2**
 
-  - [ ] 9.5 Implement `RecipeDetailComponent` — display drink name, image, ABV, ingredient list, and instructions
+  - [x] 9.5 Implement `RecipeDetailComponent` — display drink name, image, ABV, ingredient list, and instructions
     - Render `\n` in instructions as visual line breaks (use `white-space: pre-line` or `<br>` substitution)
     - Navigate back to menu on 404
     - _Requirements: 3.1, 3.2_

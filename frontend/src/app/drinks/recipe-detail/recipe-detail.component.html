@@ -1,0 +1,25 @@
+@if (drink(); as drink) {
+  <article class="recipe-detail">
+    @if (drink.image_url; as imageUrl) {
+      <img class="recipe-detail__image" [src]="imageUrl" [alt]="drink.name" />
+    } @else {
+      <div class="recipe-detail__image recipe-detail__image--placeholder" role="img" [attr.aria-label]="drink.name">
+        <i class="fa-solid fa-martini-glass" aria-hidden="true"></i>
+      </div>
+    }
+    <h1 class="recipe-detail__name">{{ drink.name }}</h1>
+    <p class="recipe-detail__abv">{{ abvPercent() }}% ABV</p>
+    <section class="recipe-detail__section">
+      <h2 class="recipe-detail__heading">Ingredients</h2>
+      <ul class="recipe-detail__ingredients">
+        @for (ingredient of drink.ingredients; track $index) {
+          <li>{{ ingredient }}</li>
+        }
+      </ul>
+    </section>
+    <section class="recipe-detail__section">
+      <h2 class="recipe-detail__heading">Instructions</h2>
+      <p class="recipe-detail__instructions">{{ drink.instructions }}</p>
+    </section>
+  </article>
+}
