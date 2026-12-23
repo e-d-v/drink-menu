@@ -47,6 +47,10 @@
     "8.4 Write property test for auth guard covers all admin routes": {
       "status": "passed",
       "lastRunTimestamp": 1797996481063
+    },
+    "9.2 Write property test for drink card renders required fields": {
+      "status": "passed",
+      "lastRunTimestamp": 1798040758788
     }
   },
   "executionHistory": {
@@ -527,6 +531,18 @@
         "executionId": "e8647f49-f4e1-4013-b988-47695a639fe9",
         "chatSessionId": "sess_bc2c4587-24df-4543-8ad1-8082cd54c510",
         "timestamp": 1798040558851
+      }
+    ],
+    "9.2 Write property test for drink card renders required fields": [
+      {
+        "executionId": "59ccb434-ed77-467d-b48b-e6437d07908e",
+        "chatSessionId": "sess_de63ee1a-8130-4201-ba71-464f1d11c22d",
+        "timestamp": 1798040743592
+      },
+      {
+        "executionId": "59ccb434-ed77-467d-b48b-e6437d07908e",
+        "chatSessionId": "sess_de63ee1a-8130-4201-ba71-464f1d11c22d",
+        "timestamp": 1798040763364
       }
     ]
   }

@@ -219,7 +219,7 @@ Implement the drink menu and recipe book web application incrementally: database
   - [x] 9.1 Implement `DrinkCardComponent` — display drink name, image (or placeholder), ABV (abv / 10), and the Favorite icon rendered from the Theme's `--icon-favorite` FontAwesome 7 Free identifier when `is_favorite` is true
     - _Requirements: 1.3, 1.4, 10.3, 12.3, 12.4, 13.1_
 
-  - [ ]* 9.2 Write property test for drink card renders required fields
+  - [x] 9.2 Write property test for drink card renders required fields
     - **Property 2: Drink card renders required fields**
     - **Validates: Requirements 1.3, 1.4**
 
