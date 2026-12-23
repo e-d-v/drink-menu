@@ -1,4 +1,4 @@
-import { HttpRequest, HttpResponse } from '@angular/common/http';
+import { HttpErrorResponse, HttpRequest, HttpResponse } from '@angular/common/http';
 import { of, firstValueFrom } from 'rxjs';
 import { createMockInterceptors } from './mock-backend.interceptor';
 import { matchPattern, MockHandler } from './mock-backend.router';
@@ -17,7 +17,10 @@ async function run(url: string, method: string, headers: Record<string, string> 
   const next = jest.fn(() => of(ok('network')));
   const req = new HttpRequest(method as 'GET', url, { headers: undefined as never });
   const withHeaders = req.clone({ setHeaders: headers });
-  const res = (await firstValueFrom(interceptor(withHeaders, next as never))) as HttpResponse<unknown>;
+  const res = (await firstValueFrom(interceptor(withHeaders, next as never)).catch((e) => {
+    if (e instanceof HttpErrorResponse) return e;
+    throw e;
+  })) as HttpResponse<unknown>;
   return { res, next };
 }
 

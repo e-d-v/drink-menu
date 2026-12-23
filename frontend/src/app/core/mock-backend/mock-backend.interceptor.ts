@@ -1,7 +1,7 @@
-import { HttpEvent, HttpHandlerFn, HttpInterceptorFn, HttpRequest } from '@angular/common/http';
-import { from, Observable, of, switchMap } from 'rxjs';
+import { HttpErrorResponse, HttpEvent, HttpHandlerFn, HttpInterceptorFn, HttpRequest } from '@angular/common/http';
+import { from, Observable, of, switchMap, throwError } from 'rxjs';
 import type { MockHandler } from './mock-backend.router';
-import type { MockAdminCredentials } from './mock-store';
+import type { MockAdminCredentials } from './models/mock-admin-credentials';
 
 export interface MockEnvironment {
   apiBaseUrl: string;
@@ -35,7 +35,20 @@ export function createMockInterceptors(
     return from(ready).pipe(
       switchMap((router) => {
         const response = router.matches(req.method, path) ? router.handle(req, path) : null;
-        return response ? of(response) : next(req);
+        if (!response) return next(req);
+        // Like the real HTTP backend, error statuses surface as HttpErrorResponse.
+        if (response.status >= 400) {
+          return throwError(
+            () =>
+              new HttpErrorResponse({
+                status: response.status,
+                statusText: response.statusText,
+                url: response.url ?? req.url,
+                error: response.body,
+              }),
+          );
+        }
+        return of(response);
       }),
     );
   };

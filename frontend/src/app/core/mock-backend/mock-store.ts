@@ -1,42 +1,8 @@
 export const MOCK_STORE_KEY = 'drink-menu-mock-store';
+import type { MockAdminCredentials } from './models/mock-admin-credentials';
+import type { MockData } from './models/mock-data';
+
 export const MOCK_SESSION_TOKEN = 'mock-session';
-
-export interface MockDrink {
-  id: number;
-  name: string;
-  image_url: string | null;
-  abv: number;
-  is_favorite: boolean;
-  recipe_type: 'inline' | 'link';
-}
-export interface MockIngredient {
-  id: number;
-  name: string;
-  in_cabinet: boolean;
-}
-export interface MockDrinkIngredient {
-  drink_id: number;
-  ingredient_id: number;
-}
-export interface MockRecipe {
-  drink_id: number;
-  instructions: string | null;
-  url: string | null;
-}
-
-/** The single persisted document, using the same JSON shapes as the API. */
-export interface MockData {
-  drinks: MockDrink[];
-  ingredients: MockIngredient[];
-  drink_ingredients: MockDrinkIngredient[];
-  recipes: MockRecipe[];
-  sessions: string[];
-}
-
-export interface MockAdminCredentials {
-  username: string;
-  password: string;
-}
 
 export function emptyMockData(): MockData {
   return { drinks: [], ingredients: [], drink_ingredients: [], recipes: [], sessions: [] };

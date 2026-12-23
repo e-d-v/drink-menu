@@ -111,6 +111,11 @@ Layout is visual and configuration-driven, so Requirement 15 is verified with ex
 - Every component keeps its styles in a separate `.scss` file referenced with `styleUrl`. Inline `styles:` in component `.ts` files is not allowed.
 - Each component's stylesheet lives beside its `.ts` file with the same base name (for example `error-notification.component.ts` uses `error-notification.component.scss`).
 
+**Model file convention:**
+- Every data model (interface or type describing an API payload or stored shape) lives in its own `.ts` file under a `models/` folder beside the feature that uses it. Declaring models inside service, component, or store `.ts` files is not allowed.
+- Each model file is named in kebab-case after the model, and the file exports exactly that model (for example `auth/models/login-response.ts` exports `LoginResponse`, and `core/mock-backend/models/mock-data.ts` exports `MockData`).
+- Consumers import models with `import type` (or a regular import) from the `models/` file.
+
 **Theming:**
 - `styles/themes/theme-default.css` — canonical Theme defining the full set of CSS custom properties on `:root` (colors, typography, spacing, decorative imagery, and icons), for example `--color-primary`, `--color-background`, `--color-surface`, `--font-display`, `--spacing-card`, `--decor-background-image`, and `--icon-favorite` whose value is a FontAwesome 7 Free icon identifier defaulting to `fa-regular fa-star`.
 - `styles/themes/theme-new-years-eve.css` — the New Year's Eve event Theme that redefines every token in the canonical set with event-specific values, including an event-specific `--icon-favorite` (`fa-solid fa-champagne-glasses`).

@@ -178,7 +178,7 @@ Implement the drink menu and recipe book web application incrementally: database
     - _Requirements: 14.2, 14.3, 14.5, 14.6, 14.7_
 
 - [ ] 8. Implement Angular services, auth guard, and their Mock_Handlers
-  - [ ] 8.1 Implement `AuthService` — `POST /auth/login`, `POST /auth/logout`, token storage in `localStorage`
+  - [x] 8.1 Implement `AuthService` — `POST /auth/login`, `POST /auth/logout`, token storage in `localStorage`
     - Store/retrieve token as `Authorization: Bearer <token>` header
     - Mock_Handler in `auth/auth.service.mock.ts`: login succeeds for the `mockAdmin` credentials from the environment file and returns a mock token, returns 401 otherwise; logout removes the mock session
     - Example tests check status codes and JSON shapes against the API contract

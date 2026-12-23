@@ -1,7 +1,8 @@
+import { mockHandlers as authMockHandlers } from '../../auth/auth.service.mock';
 import { MockHandler } from './mock-backend.router';
 
 /**
- * Collected Mock_Handlers. Per-service `*.mock.ts` modules register here (task 8).
+ * Collected Mock_Handlers. Each service's `*.mock.ts` module exports a `mockHandlers` array that is spread in here.
  * Only loaded through a dynamic import when `mockBackend` is true.
  */
-export const mockHandlers: MockHandler[] = [];
+export const mockHandlers: MockHandler[] = [...authMockHandlers];
