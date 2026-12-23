@@ -297,7 +297,7 @@ Implement the drink menu and recipe book web application incrementally: database
     - _Requirements: 4.2, 4.3, 4.4, 6.3, 7.3_
 
 - [ ] 11. Wire Angular routes, Theme tokens, and mobile-first styles
-  - [ ] 11.1 Implement Routing
+  - [x] 11.1 Implement Routing
     - Register all routes: `/`, `/drink/:id`, `/admin/login`, `/admin/ingredients`, `/admin/recipes`, `/admin/recipes/new`, `/admin/recipes/:id/edit`
     - Apply `AuthGuard` to all `/admin/*` routes except `/admin/login`
     - _Requirements: 4.4_
