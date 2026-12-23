@@ -184,7 +184,7 @@ Implement the drink menu and recipe book web application incrementally: database
     - Example tests check status codes and JSON shapes against the API contract
     - _Requirements: 4.2, 4.5, 14.4, 14.8_
 
-  - [ ] 8.2 Implement `AuthGuard` — redirect to `/admin/login` if no valid token in storage
+  - [x] 8.2 Implement `AuthGuard` — redirect to `/admin/login` if no valid token in storage
     - _Requirements: 4.4_
 
   - [ ] 8.3 Write unit tests for AuthService and AuthGuard
